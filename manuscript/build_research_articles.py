@@ -298,12 +298,29 @@ def add_heading_black(doc: Document, text: str, level: int = 1) -> None:
 
 
 def _format_reg_df(df: pd.DataFrame) -> pd.DataFrame:
+    prose_map = {
+        "Reason Int: pt_r_Fabrication": "Reason Int: Fabrication / Manipulation",
+        "Reason Int: pt_r_Other": "Reason Int: Other / Unspecified",
+        "Reason Int: pt_r_Paper_Mill": "Reason Int: Paper Mill / Peer Review",
+        "Reason Int: pt_r_Plagiarism": "Reason Int: Plagiarism / Duplication",
+        "Subject Int: pt_s_Clinical": "Subject Int: Clinical / Health",
+        "Subject Int: pt_s_Physical": "Subject Int: Physical / Eng / CS",
+        "Subject Int: pt_s_Social": "Subject Int: Social / Humanities",
+        "Discrete Lag Int: pt_lag_3": "Discrete Lag Int: lag = 3 yrs",
+        "Discrete Lag Int: pt_lag_4": "Discrete Lag Int: lag = 4 yrs",
+        "Discrete Lag Int: pt_lag_5": "Discrete Lag Int: lag = 5 yrs",
+        "Discrete Lag Int: pt_lag_6": "Discrete Lag Int: lag ≥ 6 yrs",
+        "1b. TWFE (Identical Pair x Year sample)": "1b. TWFE (Identical Pair × Year sample)",
+        "1c. Journal x Year FE": "1c. Journal × Year FE",
+        "1d. Pair x Year FE": "1d. Pair × Year FE",
+    }
     rows = []
     for _, r in df.iterrows():
-        is_int = "Int:" in str(r["Model"]) or "(Slow)" in str(r["Model"])
+        raw_m = str(r["Model"])
+        is_int = "Int:" in raw_m or "(Slow)" in raw_m
         rows.append(
             {
-                "Model / Specification": str(r["Model"]),
+                "Model / Specification": prose_map.get(raw_m, raw_m.replace(" x ", " × ")),
                 "Beta (SE)": f"{r['Beta']:.3f} ({r['SE']:.3f})",
                 "p-value": "<0.001" if r["p_value"] < 0.001 else f"{r['p_value']:.3f}",
                 "IRR [95% CI]": f"{r['IRR']:.3f} [{r['IRR_CI_Low']:.3f}, {r['IRR_CI_High']:.3f}]",
@@ -524,10 +541,11 @@ def build_research_article(target: str, data_dir: Path, out_path: Path) -> Path:
     doc.add_paragraph(
         f"Table 1 summarizes annual citation counts across the 3,174 matched pairs. Pre-retraction annual means "
         f"are 3.911 (treated) vs. 3.381 (control; median 1 in both groups), diverging post-retraction to 2.403 vs. "
-        f"4.400. Table 2 decomposes the 10.5-percentage-point divergence between TWFE (−41.1%, N = 49,757) and "
-        f"Pair × Year FE (−51.6%, N = 40,429; 2,740 surviving non-separated pairs). Per {ct.narr('correia2020')}, "
+        f"4.400. Table 2 decomposes the divergence between TWFE (−41.1%, N = 49,757) and Pair × Year FE "
+        f"(−51.6%, N = 40,282 across 2,740 surviving non-singleton pairs; 147 singleton paper observations are "
+        f"dropped so both 1b and 1d share the exact same N = 40,282). Per {ct.narr('correia2020')}, "
         f"Pair × Year FE drops only both-zero pair-years without biasing the Poisson likelihood while retaining "
-        f"single-zero pair-years. Estimating TWFE on the identical non-separated Pair × Year subset yields "
+        f"single-zero pair-years. Estimating TWFE on the identical non-separated subset (Model 1b) yields "
         f"−41.7% (N = 40,282), proving separation accounts for just 0.6 percentage points; Journal × Year FE "
         f"explains 5.7 points (−47.4%), and within-pair trajectory shocks explain the remaining 4.2 points. "
         f"Trimming top-1% cited pairs yields an almost identical −51.1% penalty (N = 39,855; Table 2), while "
@@ -591,8 +609,34 @@ def build_research_article(target: str, data_dir: Path, out_path: Path) -> Path:
 
     add_manuscript_table(doc, _format_reg_df(placebo), "Table 6  Placebo falsification test on balanced lag ≥ 3 sample (k ∈ [−3, −1], fake treatment at k ≥ −2)")
 
-    # Full saturated model coefficients table (Minor comment: report ALL estimated coefficients)
+    # Full saturated model coefficients table (prose labels, no raw variable names)
+    cov_prose = {
+        "post_treated": "Post × Retracted (Base: Honest Error, Bio, Q1, 2012, 2015, Fast)",
+        "pt_slow": "Post × Retracted × Slow lag (> 2 yrs)",
+        "pt_r_Fabrication": "Post × Retracted × Fabrication / Manipulation",
+        "pt_r_Other": "Post × Retracted × Other / Unspecified",
+        "pt_r_Paper_Mill": "Post × Retracted × Paper Mill / Peer Review",
+        "pt_r_Plagiarism": "Post × Retracted × Plagiarism / Duplication",
+        "pt_s_Clinical": "Post × Retracted × Clinical / Health",
+        "pt_s_Physical": "Post × Retracted × Physical / Eng / CS",
+        "pt_s_Social": "Post × Retracted × Social / Humanities",
+        "pt_Q2": "Post × Retracted × Pre-Citation Quartile Q2",
+        "pt_Q3": "Post × Retracted × Pre-Citation Quartile Q3",
+        "pt_Q4": "Post × Retracted × Pre-Citation Quartile Q4",
+        "pt_ry_2016": "Post × Retracted × Retraction Year 2016",
+        "pt_ry_2017": "Post × Retracted × Retraction Year 2017",
+        "pt_ry_2018": "Post × Retracted × Retraction Year 2018",
+        "pt_ry_2019": "Post × Retracted × Retraction Year 2019",
+        "pt_ry_2020": "Post × Retracted × Retraction Year 2020",
+        "pt_py_2013": "Post × Retracted × Publication Year 2013",
+        "pt_py_2014": "Post × Retracted × Publication Year 2014",
+        "pt_py_2015": "Post × Retracted × Publication Year 2015",
+        "pt_py_2016": "Post × Retracted × Publication Year 2016",
+        "pt_py_2017": "Post × Retracted × Publication Year 2017",
+        "pt_py_2018": "Post × Retracted × Publication Year 2018",
+    }
     flex_clean = flex_all.rename(columns={"Coefficient": "Covariate", "Estimate": "Beta", "Std. Error": "SE", "Pr(>|t|)": "p-value"})[["Covariate", "Beta", "SE", "p-value"]].copy()
+    flex_clean["Covariate"] = flex_clean["Covariate"].map(lambda c: cov_prose.get(c, c))
     flex_clean["p-value"] = flex_clean["p-value"].apply(lambda p: "<0.001" if p < 0.001 else f"{p:.3f}")
     add_manuscript_table(doc, flex_clean, "Table A1  Full coefficient estimates from the saturated mechanism & cohort-age model (N = 40,429)")
 

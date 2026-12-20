@@ -1,0 +1,5 @@
+• Recovers 3,174 Retraction Watch–OpenAlex pairs (94.9% of eligible 2012–2018 cohort).
+• Pair × Year PPML shows a 51.6% citation drop overall and 70.9% five years later.
+• Decomposes TWFE vs. Pair × Year FE gap and audits 765 citing works in OpenAlex.
+• Apparent retraction-lag gaps attenuate (p = 0.139) after cohort-age controls.
+• Fully reproducible open-data pipeline archived at github.com/Swastik-Sri/ARWA.

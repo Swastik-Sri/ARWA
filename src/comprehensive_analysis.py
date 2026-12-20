@@ -245,20 +245,23 @@ def run_all_checks(data_dir: Path = Path("outputs_v4")) -> None:
     fit_twfe_full = pf.fepois("citations ~ post_treated | paper_id + year", data=panel, vcov={"CRV1": "pair_id"})
     fit_jy = pf.fepois("citations ~ post_treated | paper_id + source_year", data=panel, vcov={"CRV1": "pair_id"})
 
-    # Restrict TWFE to identical non-separated PairxYear sample (pair-years with >0 sum)
+    # Restrict both TWFE and Pair x Year FE to identical non-singleton surviving sample
     py_sums = panel.groupby("pair_year")["citations"].transform("sum")
     paper_sums = panel.groupby("paper_id")["citations"].transform("sum")
     panel_py_sample = panel[(py_sums > 0) & (paper_sums > 0)].copy()
-    # Further ensure both papers in each surviving pair have >0 citations in the restricted sample
-    surv_pairs = panel_py_sample.groupby("pair_id")["paper_id"].nunique()
-    print(f"Pair x Year FE surviving N={fit_py._N}, unique pairs in non-separated subset={(surv_pairs == 2).sum()}")
-    fit_twfe_same = pf.fepois("citations ~ post_treated | paper_id + year", data=panel_py_sample, vcov={"CRV1": "pair_id"})
+    # Drop paper_id singletons (papers with only 1 non-zero pair-year row) so N is 100% identical across 1b and 1d
+    pid_counts = panel_py_sample.groupby("paper_id")["year"].transform("count")
+    panel_py_identical = panel_py_sample[pid_counts >= 2].copy()
+    surv_pairs = panel_py_identical.groupby("pair_id")["paper_id"].nunique()
+    print(f"Identical non-separated non-singleton subset N={len(panel_py_identical)}, unique pairs={(surv_pairs == 2).sum()}")
+    fit_twfe_same = pf.fepois("citations ~ post_treated | paper_id + year", data=panel_py_identical, vcov={"CRV1": "pair_id"})
+    fit_py_same = pf.fepois("citations ~ post_treated | paper_id + pair_year", data=panel_py_identical, vcov={"CRV1": "pair_id"})
 
     decomp_rows = [
         _row_from_fit(fit_twfe_full, "post_treated", "1a. TWFE (Full sample)"),
-        _row_from_fit(fit_twfe_same, "post_treated", "1b. TWFE (Identical PairxYear sample)"),
+        _row_from_fit(fit_twfe_same, "post_treated", "1b. TWFE (Identical Pair x Year sample)"),
         _row_from_fit(fit_jy, "post_treated", "1c. Journal x Year FE"),
-        _row_from_fit(fit_py, "post_treated", "1d. Pair x Year FE"),
+        _row_from_fit(fit_py_same, "post_treated", "1d. Pair x Year FE"),
     ]
     decomp_df = pd.DataFrame(decomp_rows)
     decomp_df.to_csv(data_dir / "table_decomp_v4.csv", index=False)
