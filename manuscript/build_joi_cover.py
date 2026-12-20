@@ -26,17 +26,18 @@ def build_cover_letter_joi(out_path: Path) -> None:
     doc.add_paragraph("Dear Editor,")
     doc.add_paragraph(
         "Please find enclosed our Research Article titled \"Post-retraction citation dynamics and "
-        "retraction-lag heterogeneity in OpenAlex: A Poisson pseudo-maximum likelihood event-study "
-        "analysis\" for consideration in the Journal of Informetrics."
+        "cohort-age confounding in OpenAlex: A high-dimensional PPML event-study benchmark\" for "
+        "consideration in the Journal of Informetrics."
     )
     doc.add_paragraph(
-        "Linking the full eligible 2012–2018 Crossref Retraction Watch universe to longitudinal "
-        "citation histories in OpenAlex (2,995 trajectory- and caliper-matched pairs; 51,738 "
-        "paper-years), we estimate a 52.2% overall post-retraction citation reduction (72.0% by year +5) "
-        "with flat pre-trends (Wald p = 0.749) and a null placebo test (p = 0.066). Crucially, we "
-        "document a substantial asymmetry by retraction lag: fast retractions (lag = 2 years) suffer a "
-        "64.2% citation drop compared with 48.9% for slow retractions (> 2 years), a gap that persists "
-        "across overlapping cohorts and pre-period restrictions."
+        "Linking Crossref Retraction Watch records to longitudinal OpenAlex citation histories across "
+        "the 2012–2018 publication universe (retracted 2015–2020), we combine random within-cell control "
+        "sampling with targeted cited-by-count range recovery to match 3,174 retracted articles (94.9% of "
+        "eligible) 1:1 on pre-retraction trajectories (54,892 paper-years). Using Pair × Year fixed effects "
+        "PPML, we estimate a 51.6% overall post-retraction citation drop (70.9% five years post-retraction), "
+        "decompose the 10.5-point gap relative to TWFE, audit 765 citing works in OpenAlex (4.6% retraction-notice "
+        "and 9.5% self-citations), and show that apparent retraction-lag gaps attenuate to non-significance "
+        "(p = 0.139) once publication-year, retraction-year, and citation-tier controls are jointly included."
     )
     doc.add_paragraph(
         "This study fits the Journal of Informetrics' focus on quantitative citation analysis, "
