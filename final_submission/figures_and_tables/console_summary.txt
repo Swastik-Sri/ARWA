@@ -1,0 +1,39 @@
+=== RETRACTION WATCH + OPENALEX PPML SUMMARY ===
+Matched pairs: 2,995
+Total panel observations: 51,738
+Pre-trend Wald chi2(2): 0.5791 (p = 0.7486)
+
+--- Table 1: Summary Statistics ---
+              Group                   Period  N_Papers  N_Paper_Years  Mean_Citations  SD_Citations  Median_Citations  Zero_Share
+Retracted (Treated)                All Years      2995          25869        2.607832     10.127096               1.0    0.439831
+Retracted (Treated)   Pre-Retraction (k < 0)      2995           7899        3.542347     13.282383               1.0    0.387644
+Retracted (Treated) Post-Retraction (k >= 0)      2995          17970        2.197051      8.339395               1.0    0.462771
+    Matched Control                All Years      2995          25869        3.830917     11.381825               2.0    0.331555
+    Matched Control   Pre-Retraction (k < 0)      2995           7899        3.128117      9.063438               1.0    0.393468
+    Matched Control Post-Retraction (k >= 0)      2995          17970        4.139844     12.250492               2.0    0.304341
+
+--- Table 2: Static PPML DiD & Heterogeneity ---
+                                             Model                    Term      Beta       SE     Z_stat  P_value      IRR  IRR_CI_Low  IRR_CI_High  Pct_Change  N_Obs
+                             1. Baseline TWFE PPML            post_treated -0.526280 0.033705 -15.614349 0.000000 0.590799    0.553031     0.631146  -40.920115  46639
+                            2. Pair x Year FE PPML            post_treated -0.738536 0.036267 -20.363693 0.000000 0.477813    0.445027     0.513014  -52.218699  37695
+              3. Heterogeneity (Base: Error/Other)            post_treated -0.748811 0.080490  -9.303101 0.000000 0.472929    0.403906     0.553746  -52.707134  37695
+  3. Heterogeneity (Interaction: Misconduct/Fraud) post_treated_misconduct  0.016505 0.086750   0.190261 0.849105 1.016642    0.857679     1.205068    1.664219  37695
+              4. Discipline (Base: Other Sciences)            post_treated -0.788324 0.062227 -12.668465 0.000000 0.454606    0.402408     0.513575  -54.539393  37695
+    4. Discipline (Interaction: Biomedical/Health)     post_treated_biomed  0.065729 0.075817   0.866945 0.385972 1.067937    0.920469     1.239032    6.793749  37695
+       5. Retraction Lag (Base: Fast, lag = 2 yrs)            post_treated -1.027532 0.099493 -10.327715 0.000000 0.357889    0.294482     0.434949  -64.211098  37695
+5. Retraction Lag (Interaction: Slow, lag > 2 yrs)       post_treated_slow  0.357054 0.104891   3.404040 0.000664 1.429112    1.163540     1.755301   42.911245  37695
+         5b. Lag Check (2013-2017 + RetYear Trend)       post_treated_slow  0.179085 0.082835   2.161964 0.030621 1.196123    1.016870     1.406973   19.612265  28953
+            5c. Lag Check (Pre-period k = -1 only)       post_treated_slow  0.290149 0.094604   3.066983 0.002162 1.336627    1.110405     1.608937   33.662707  31656
+         6. Sensitivity: Pair x Year FE (Drop k=0)            post_treated -0.963074 0.041653 -23.121447 0.000000 0.381718    0.351792     0.414188  -61.828239  32519
+
+--- Table 3: Event-Study PPML Coefficients ---
+ rel_time      Beta       SE    CI_Low   CI_High      IRR  IRR_CI_Low  IRR_CI_High  P_value  N_Obs
+       -3  0.017283 0.038878 -0.058918  0.093484 1.017433    0.942784     1.097993 0.656654  37695
+       -2  0.019154 0.025184 -0.030207  0.068514 1.019338    0.970244     1.070916 0.446932  37695
+       -1  0.000000 0.000000  0.000000  0.000000 1.000000    1.000000     1.000000      NaN  37695
+        0 -0.079903 0.032655 -0.143907 -0.015899 0.923206    0.865969     0.984227 0.014411  37695
+        1 -0.630651 0.038663 -0.706431 -0.554872 0.532245    0.493402     0.574146 0.000000  37695
+        2 -0.883321 0.040278 -0.962266 -0.804376 0.413408    0.382026     0.447367 0.000000  37695
+        3 -1.041104 0.044881 -1.129071 -0.953138 0.353065    0.323333     0.385529 0.000000  37695
+        4 -1.163632 0.046670 -1.255105 -1.072158 0.312350    0.285046     0.342269 0.000000  37695
+        5 -1.273414 0.050132 -1.371673 -1.175154 0.279875    0.253682     0.308771 0.000000  37695

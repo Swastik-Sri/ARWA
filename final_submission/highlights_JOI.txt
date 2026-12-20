@@ -1,0 +1,5 @@
+• Links 2,995 Retraction Watch papers (2012–2018) to OpenAlex citation histories.
+• Trajectory-matched Pair × Year PPML yields flat pre-trends (Wald p = 0.749).
+• Retraction reduces annual citations by 52.2% overall and 72.0% by year +5.
+• Fast retractions (2 yrs) suffer a 64.2% drop vs. 48.9% for slow ones (>2 yrs).
+• Fully reproducible open-data pipeline using Crossref Retraction Watch & OpenAlex.

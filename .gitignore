@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+outputs/
+outputs_v2/
+outputs_v3/
+*.zip
+retraction_watch.csv
+cache_*.json
+.ipynb_checkpoints/

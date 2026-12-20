@@ -1,0 +1,55 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{natbib}
+\usepackage{hyperref}
+
+\title{Post-Retraction Citation Dynamics in OpenAlex: A Poisson Pseudo-Maximum Likelihood Event-Study Analysis}
+\author{Author Name(s)}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Retracted publications continue to accumulate citations long after formal retraction notices, yet estimating the causal retraction penalty is complicated by zero-inflated citation counts, publication-age dynamics, and selection into retraction. Combining the Crossref Retraction Watch database with longitudinal citation histories from OpenAlex, we construct a matched paper-year panel of {{N_PAIRS}} retracted articles (published 2012--2018, retracted 2015--2020) and {{N_PAIRS}} non-retracted control articles matched within the same journal and publication year on pre-retraction citation trajectories. Using Poisson Pseudo-Maximum Likelihood (PPML) event-study regressions with paper and year fixed effects and pair-clustered standard errors, we estimate an average post-retraction citation change of {{MAIN_PCT_CHANGE}}\% ($\hat{\beta} = {{MAIN_BETA}}$, $SE = {{MAIN_SE}}$, $p = {{MAIN_P}}$; IRR $= {{MAIN_IRR}}$). Pre-retraction citation trends are statistically indistinguishable between treated and control papers (Wald $\chi^2({{PRE_DF}}) = {{PRE_CHI2}}$, $p = {{PRE_P}}$). We further examine heterogeneity between misconduct-related retractions and honest-error retractions.
+\end{abstract}
+
+\section{Introduction}
+Formal retraction is the primary self-correction mechanism of the scientific literature, signaling that a published study's findings are unreliable due to error or misconduct \citep{lu2013retraction, azoulay2015retort, barilan2019post}. However, empirical assessment of the ``retraction penalty'' requires addressing two methodological challenges: (i) annual citation counts are non-negative integers with substantial zero mass, making log-linear OLS ($\log(Y + 1)$) biased under heteroskedasticity \citep{silva2006log}; and (ii) retracted papers differ systematically from the broader literature in journal prestige and pre-retraction visibility.
+
+\section{Data and Empirical Strategy}
+\subsection{Data Sources and Matching}
+We obtain retraction records from the Crossref Retraction Watch dataset and retrieve longitudinal annual citation counts (`counts_by_year`) from OpenAlex \citep{priem2022openalex}. We focus on research articles published between 2012 and 2018 and retracted between 2015 and 2020, ensuring at least two pre-retraction years and up to five post-retraction years through 2025. Each retracted article is matched 1:1 without replacement to a non-retracted article published in the same journal and year with the closest cumulative pre-retraction citation count.
+
+\subsection{PPML Event-Study Specification}
+To estimate dynamic citation responses without log-transformation bias, we estimate a two-way fixed effects Poisson Pseudo-Maximum Likelihood (PPML) model \citep{silva2006log, correia2020fast}:
+\begin{equation}
+\mathbb{E}[Y_{it} \mid \alpha_i, \gamma_t, D_i] = \exp\left(\alpha_i + \gamma_t + \sum_{k \in [-3, 5] \setminus \{-1\}} \beta_k \cdot \mathbf{1}[t - R_i = k] \cdot D_i\right)
+\end{equation}
+where $Y_{it}$ is the citation count of paper $i$ in calendar year $t$, $\alpha_i$ absorbs time-invariant paper heterogeneity, $\gamma_t$ captures calendar-year shocks, $R_i$ is the retraction year of the matched pair, and $D_i \in \{0, 1\}$ indicates retraction status. Standard errors are clustered at the matched-pair level.
+
+\section{Results}
+\subsection{Summary Statistics and Pre-Trend Diagnostics}
+Table~\ref{tab:summary} reports pre- and post-retraction citation distributions for the {{N_PAIRS}} matched pairs ({{N_OBS}} paper-year observations). Figure~\ref{fig:event_study} plots the dynamic PPML estimates $\hat{\beta}_k$ relative to $k = -1$. The joint Wald test on pre-retraction leads ($k < -1$) yields $\chi^2({{PRE_DF}}) = {{PRE_CHI2}}$ ($p = {{PRE_P}}$), supporting the parallel-trends assumption.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{figure1_event_study.png}
+\caption{Event-Study PPML Estimates of Post-Retraction Citation Dynamics}
+\label{fig:event_study}
+\end{figure}
+
+{{TABLE1_LATEX}}
+
+\subsection{Main PPML Estimates and Heterogeneity}
+{{TABLE2_LATEX}}
+
+\section{Discussion and Conclusion}
+Our PPML event-study framework provides reproducible, open-data evidence on post-retraction citation dynamics using Crossref Retraction Watch and OpenAlex.
+
+\bibliographystyle{apalike}
+\bibliography{references}
+\end{document}
