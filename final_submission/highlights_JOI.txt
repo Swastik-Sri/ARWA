@@ -1,5 +1,5 @@
-• Matches 3,174 Retraction Watch papers to OpenAlex via targeted recovery (94.9%).
-• Pair × Year PPML finds a 51.6% post-retraction citation drop (70.9% by year +5).
-• Calendar-year TWFE produces a +9.2% placebo artifact from staggered cohort pooling.
-• Sequential controls (VIF ≤ 2.23) show apparent lag gaps reflect cohort-age effects.
-• Bottom-quartile Q1 papers drop 23.6% vs. 46.6–52.8% across quartiles Q2–Q4.
+• Outcome-blind random-pool match (2,995 pairs) finds 52.6% drop (62.1% drop k=0).
+• Lifetime-bracket recovery (179 pairs) attenuates penalty to 45.1% via selection.
+• Linear pre-trend extrapolation still leaves a −60.3% drop at year +5.
+• Within-(PubYear × RetYear) exact-month lag breaks APC (p = 0.082–0.253).
+• Calendar-year TWFE shows +9.2% placebo bias that vanishes under RetYear × Year FE.

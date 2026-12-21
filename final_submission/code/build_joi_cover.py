@@ -31,14 +31,15 @@ def build_cover_letter_joi(out_path: Path) -> None:
     )
     doc.add_paragraph(
         "Linking Crossref Retraction Watch records to longitudinal OpenAlex citation histories across "
-        "the 2012–2018 publication universe (retracted 2015–2020), we combine random within-cell control "
-        "sampling with targeted cited-by-count range recovery to match 3,174 retracted articles (94.9% of "
-        "eligible) 1:1 on pre-retraction trajectories (54,892 paper-years). Using Pair × Year fixed effects "
-        "PPML, we estimate a 51.6% post-retraction citation drop (70.9% five years post-retraction; consistent "
-        "across Q2–Q4, with −23.6% floor compression in Q1), diagnose a +9.2% staggered-timing placebo artifact "
-        "in calendar-year TWFE that disappears under Retraction Year × Year FE, audit 765 citing works (4.6% "
-        "notices, 9.5% self-citations), and show via sequential VIF diagnostics (VIF ≤ 2.23) that apparent "
-        "retraction-lag gaps are confounded by article age and retraction cohort."
+        "the 2012–2018 publication universe (retracted 2015–2020), our primary outcome-blind random-pool "
+        "match pairs 2,995 retracted articles 1:1 on pre-retraction trajectories (51,738 paper-years), and "
+        "we compare it directly against 179 pairs recovered via 2026 lifetime cited-by-count brackets. "
+        "Under Pair × Year fixed effects PPML, citations fall by 52.6% in the uncontaminated random-pool "
+        "sample (52.8% article–article; 62.1% excluding partial retraction year k = 0) versus 45.1% in the "
+        "lifetime-conditioned subset. We also diagnose a +9.2% staggered-timing placebo artifact in "
+        "calendar-year TWFE that disappears under Retraction Year × Year FE, compute a −60.3% year +5 "
+        "linear pre-trend extrapolation bound, audit 765 citing works (4.6% notices, 9.5% self-citations), "
+        "and break the calendar-year APC identity using exact-month lag within (PubYear × RetYear) cells."
     )
     doc.add_paragraph(
         "This study fits the Journal of Informetrics' focus on quantitative citation analysis, "
