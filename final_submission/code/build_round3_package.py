@@ -478,25 +478,24 @@ def build_research_article(target: str, data_dir: Path, out_path: Path) -> Path:
         "Corresponding author: srivastavaswastik90@gmail.com | ORCID: https://orcid.org/0009-0005-8832-0280"
     )
 
-    # Abstract (M1, M2, M6 fixed; <= 250 words)
+    # Abstract (crisp ~195 words, well within Elsevier's 250-word cap)
     add_heading_black(doc, "Abstract", level=1)
     abstract_text = (
         "Measuring how citation trajectories respond to formal retraction notices is complicated by "
         "zero-inflated citation counts, skewed citation tails, and staggered retraction timing. Linking "
         "Crossref Retraction Watch records (December 8, 2026 snapshot) to OpenAlex across the 2012–2018 "
         "publication universe (retracted 2015–2020; N = 3,346 eligible with lag ≥ 2 years), we combine "
-        "random within-cell control sampling with targeted cited-by-count recovery to match 3,174 retracted "
-        "articles (94.9% coverage) 1:1 on pre-retraction citation trajectories (window SMD = 0.045; 54,892 "
-        "paper-years). Using Pair × Year fixed effects Poisson Pseudo-Maximum Likelihood (PPML) models, "
-        "we estimate a 51.6% post-retraction citation drop (β = −0.725, SE = 0.033, p < 0.001; IRR = 0.484), "
-        "deepening to 70.9% by year +5. This drop holds across citation quartiles Q2–Q4 (−46.6% to −52.8%) "
-        "and top-1% trimming (−51.1%), whereas bottom-quartile Q1 papers show a smaller −23.6% decline due "
-        "to floor compression near zero citations. Pre-retraction event-study leads show mild drift in the "
-        "balanced lag ≥ 3 panel (Wald p = 0.068) and a small negative Pair × Year placebo (β = −0.046, "
-        "p = 0.042), while calendar-year TWFE produces a spurious +9.2% positive placebo (p < 0.001) driven "
-        "by staggered cohort pooling. Finally, sequential controls show apparent retraction-lag gaps attenuate "
-        "(p = 0.139–0.268; VIF = 2.16–2.23) once publication-year and retraction-year fixed effects are added. "
-        "An audit of 765 citing works finds 4.6% retraction-notice and 9.5% self-citations."
+        "random sampling with targeted cited-by-count recovery to match 3,174 retracted articles (94.9%) "
+        "1:1 on pre-retraction trajectories (54,892 paper-years). Using Pair × Year fixed effects PPML "
+        "models, we estimate a 51.6% post-retraction citation drop (β = −0.725, p < 0.001; IRR = 0.484), "
+        "deepening to 70.9% by year +5. This decline is consistent across citation quartiles Q2–Q4 "
+        "(−46.6% to −52.8%) and top-1% trimming (−51.1%), whereas bottom-quartile Q1 papers show a smaller "
+        "−23.6% drop due to floor compression. In the balanced lag ≥ 3 panel, Pair × Year FE yields a "
+        "small negative placebo (β = −0.046, p = 0.042), whereas calendar-year TWFE produces a spurious "
+        "+9.2% positive placebo (p < 0.001) driven by staggered retraction-cohort pooling. Finally, "
+        "apparent retraction-lag gaps attenuate to non-significance (p = 0.139) once publication-year and "
+        "retraction-year fixed effects are included, and an audit of 765 citing works finds 4.6% "
+        "retraction-notice and 9.5% self-citations."
     )
     assert len(abstract_text.split()) <= 250, f"Abstract too long: {len(abstract_text.split())}"
     doc.add_paragraph(abstract_text)
@@ -691,16 +690,22 @@ def build_research_article(target: str, data_dir: Path, out_path: Path) -> Path:
         f"Our sequential lag diagnostics (Table 5) also sound a cautionary note: unadjusted retraction-lag "
         f"comparisons suggest faster retractions incur steeper penalties, yet adding publication-year FE alone "
         f"halves the gap (VIF = 1.31) and joint cohort-age controls reduce it to non-significance (p = 0.139–0.268) "
-        f"without inflating standard errors. In the saturated model (Table S2), pre-citation tiers Q2–Q4 "
-        f"(β = −0.422 to −0.602, p ≤ 0.005) and the 2018 publication cohort (β = −0.647, p = 0.021) are "
-        f"statistically significant predictors, whereas 2019–2020 retraction-year indicators remain marginal "
-        f"(p = 0.065–0.066)."
+        f"without inflating standard errors. Notably, the two cohort dimensions operate on distinct methodological "
+        f"margins: in Table 5, publication-year fixed effects do most of the work in attenuating the slow-lag "
+        f"coefficient (+0.283 → +0.161) because retraction lag is tightly linked to article age along the citation "
+        f"life cycle, whereas retraction-year fixed effects alone leave it unchanged (+0.293). Conversely, in Table 6, "
+        f"retraction-year × year fixed effects eliminate the TWFE placebo sign-flip (+0.088 → −0.048) because "
+        f"staggered retraction timing across calendar years drives the cross-cohort comparison bias, whereas "
+        f"publication-year × year fixed effects yield −0.014 (p = 0.513). In the saturated model (Table S2), "
+        f"pre-citation tiers Q2–Q4 (β = −0.422 to −0.602, p ≤ 0.005) and the 2018 publication cohort (β = −0.647, "
+        f"p = 0.021) are statistically significant predictors, whereas 2019–2020 retraction-year indicators remain "
+        f"marginal (p = 0.065–0.066)."
     )
     add_heading_black(doc, "5.1 Limitations", level=2)
     doc.add_paragraph(
         f"First, retraction timing is non-random, so our estimates capture the citation response to formal "
-        f"retraction rather than the causal effect of underlying misconduct; minor residual pre-trend leakage "
-        f"(β = −0.046, p = 0.042) remains visible in the balanced placebo test. Second, 129 high-cited papers "
+        f"retraction rather than the causal effect of underlying misconduct; a modest pre-retraction drift "
+        f"(β = −0.046, p = 0.042) remains detectable in the balanced placebo test. Second, 129 high-cited papers "
         f"still failed the caliper, variance ratios exceed 2.0 (2.20–2.27), and recovered pairs skew toward "
         f"higher-impact Bio/Clinical articles (Table S3). Third, OpenAlex reference coverage differs modestly from "
         f"Web of Science and Scopus {ct.paren('ortega2024', 'culbert2025')} and aggregate counts do not separate "
