@@ -1,8 +1,8 @@
 """
-Build Round 4 referee-proof Research Article deliverables from outputs_v4/:
+Build Round 5 referee-proof Research Article deliverables from primary 2,995-pair outputs_v4/:
   1. output/manuscript_JOI.docx (Main text, Elsevier Numbered [1..25])
   2. output/manuscript_QSS.docx (Fallback, APA 7th Author-Date)
-  3. output/supplementary_JOI.docx (Online Supplementary Material: Tables S1-S3)
+  3. output/supplementary_JOI.docx (Online Supplementary Material: Tables S1-S4)
 """
 
 from __future__ import annotations
@@ -98,11 +98,11 @@ REFS_DB: Dict[str, Dict[str, str]] = {
         "narr": "Priem et al. (2022)",
         "narr_author": "Priem et al.",
     },
-    "jiang2018": {
-        "apa": "Jiang, L., Zhu, N., Yang, Z., Shen, X., & Jun, M. (2018). The relationships between distance factors and international collaborative research outcomes: A bibliometric examination. Journal of Informetrics, 12(3), 618–630. https://doi.org/10.1016/j.joi.2018.04.004",
-        "in_paren": "Jiang et al., 2018",
-        "narr": "Jiang et al. (2018)",
-        "narr_author": "Jiang et al.",
+    "wang2015": {
+        "apa": "Wang, J., & Hicks, D. (2015). Scientific teams: Self-assembly, fluidness, and interdependence. Journal of Informetrics, 9(1), 197–207. https://doi.org/10.1016/j.joi.2014.12.006",
+        "in_paren": "Wang & Hicks, 2015",
+        "narr": "Wang and Hicks (2015)",
+        "narr_author": "Wang and Hicks",
     },
     "abramo2021": {
         "apa": "Abramo, G., D’Angelo, C. A., & Grilli, L. (2021). The effects of citation-based research evaluation schemes on self-citation behavior. Journal of Informetrics, 15(4), 101204. https://doi.org/10.1016/j.joi.2021.101204",
@@ -384,27 +384,34 @@ def _setup_doc() -> Document:
 
 
 def build_research_article(target: str, data_dir: Path, out_path: Path) -> Path:
-    t1_raw = pd.read_csv(data_dir / "table1_v4.csv")
-    decomp = pd.read_csv(data_dir / "table_decomp_v4.csv")
-    rob_main = pd.read_csv(data_dir / "table_r4_robustness_main.csv")
-    m3_df = pd.read_csv(data_dir / "table_m3_twfe_diagnosis.csv")
-    m4_df = pd.read_csv(data_dir / "table_m4_sequential_vif.csv")
-    t5_extra = pd.read_csv(data_dir / "table_r4_lag_within_cell.csv")
-    es_full = pd.read_csv(data_dir / "table3_full_v4.csv")
-    es_bal = pd.read_csv(data_dir / "table3_balanced_v4.csv")
+    t1_raw = pd.read_csv(data_dir / "table2_primary_2995.csv")
+    decomp = pd.read_csv(data_dir / "table3a_decomp_2995.csv")
+    rob_main = pd.read_csv(data_dir / "table3b_robustness_2995.csv")
+    m3_df = pd.read_csv(data_dir / "table6_placebo_2995.csv")
+    t5_df = pd.read_csv(data_dir / "table5_lag_2995.csv")
+    es_full = pd.read_csv(data_dir / "table4_es_full_2995.csv")
+    es_bal = pd.read_csv(data_dir / "table4_es_bal_2995.csv")
 
-    # Table 1: Complete Attrition & Bookkeeping (including Model 1b!)
+    rob_label_map = {
+        "Primary random-pool (2,576 of 2,995 pairs)": "Primary random-pool (2,565 both-surviving / 2,995 matched)",
+        "Recovered-only (164 of 179 pairs, lifetime-bracket)": "Recovered-only (175 both-surviving / 179 matched, lifetime-bracket)",
+        "Combined sample (2,740 of 3,174 pairs)": "Combined sample (2,740 both-surviving / 3,174 matched)",
+    }
+    rob_main = rob_main.copy()
+    rob_main["Model"] = rob_main["Model"].replace(rob_label_map)
+
+    # Table 1: Complete Attrition & Bookkeeping (Primary 2,995 benchmark + recovered sensitivity)
     attrition_df = pd.DataFrame(
         [
             {"Stage / Specification": "Initial 2012–2018 / 2015–2020 Retraction Watch DOIs", "Pairs / Units": "7,214 DOIs", "Observations": "—", "Exclusion / Drop Reason": "Full cohort before lag filter"},
             {"Stage / Specification": "Eligible universe (calendar lag ≥ 2 yrs)", "Pairs / Units": "3,346 DOIs", "Observations": "—", "Exclusion / Drop Reason": "2,018 lag ≤ 0; 1,850 lag = 1"},
             {"Stage / Specification": "Primary random-pool matched sample", "Pairs / Units": "2,995 pairs", "Observations": "51,738", "Exclusion / Drop Reason": "Outcome-blind 25-draw pool"},
-            {"Stage / Specification": "Combined sample (+179 lifetime-bracket recovered)", "Pairs / Units": "3,174 pairs", "Observations": "54,892", "Exclusion / Drop Reason": "42 no OA; 1 no source; 129 caliper"},
-            {"Stage / Specification": "Model 1a: TWFE PPML (combined)", "Pairs / Units": "3,012 pairs", "Observations": "49,757", "Exclusion / Drop Reason": "5,135 all-zero paper FE rows"},
-            {"Stage / Specification": "Model 1b: TWFE on identical Pair × Year sample", "Pairs / Units": "2,740 pairs", "Observations": "40,429", "Exclusion / Drop Reason": "147 singletons retained (fixef_rm=none)"},
-            {"Stage / Specification": "Model 1c: Journal × Year FE PPML", "Pairs / Units": "2,906 pairs", "Observations": "44,786", "Exclusion / Drop Reason": "10,106 all-zero FE rows"},
-            {"Stage / Specification": "Model 1d: Pair × Year FE PPML (combined)", "Pairs / Units": "2,740 pairs", "Observations": "40,429", "Exclusion / Drop Reason": "14,463 both-zero pair-year/paper rows"},
-            {"Stage / Specification": "Primary Pair × Year FE (2,995 random-pool)", "Pairs / Units": "2,576 pairs", "Observations": "37,609", "Exclusion / Drop Reason": "14,129 both-zero pair-year/paper rows"},
+            {"Stage / Specification": "Model 1a: TWFE PPML (primary)", "Pairs / Units": "2,834 appearing (2,565 both)", "Observations": "46,648", "Exclusion / Drop Reason": "5,090 all-zero paper FE rows"},
+            {"Stage / Specification": "Model 1b: TWFE on identical Pair × Year sample", "Pairs / Units": "2,834 appearing (2,565 both)", "Observations": "37,609", "Exclusion / Drop Reason": "Retains same sample via fixef_rm=none"},
+            {"Stage / Specification": "Model 1c: Journal × Year FE PPML (primary)", "Pairs / Units": "2,834 appearing (2,565 both)", "Observations": "41,658", "Exclusion / Drop Reason": "10,080 all-zero FE rows"},
+            {"Stage / Specification": "Model 1d: Pair × Year FE PPML (primary)", "Pairs / Units": "2,834 appearing (2,565 both)", "Observations": "37,609", "Exclusion / Drop Reason": "14,129 both-zero pair-year/paper rows"},
+            {"Stage / Specification": "Recovered sensitivity (+179 lifetime-bracket)", "Pairs / Units": "178 appearing (175 both)", "Observations": "2,820", "Exclusion / Drop Reason": "334 all-zero rows (3,154 raw PYs)"},
+            {"Stage / Specification": "Combined sample Pair × Year FE (3,174 pairs)", "Pairs / Units": "3,012 appearing (2,740 both)", "Observations": "40,429", "Exclusion / Drop Reason": "14,463 separated rows (54,892 raw PYs)"},
         ]
     )
 
@@ -422,46 +429,52 @@ def build_research_article(target: str, data_dir: Path, out_path: Path) -> Path:
     ).copy()
     t1["Median"] = t1["Median"].apply(lambda v: f"{v:.0f}")
 
+    def _fmt_p(p: float) -> str:
+        if pd.isna(p):
+            return "—"
+        return "<0.001" if p < 0.001 else f"{p:.3f}"
+
     es_rows = []
     for rf, rb in zip(es_full.itertuples(), es_bal.itertuples()):
         k = int(rf.rel_time)
         if k == -1:
-            es_rows.append({"k": k, "Full Beta (SE)": "0.000 (—)", "Full IRR": "1.000", "Bal. Beta (SE)": "0.000 (—)", "Bal. IRR": "1.000"})
+            es_rows.append(
+                {
+                    "k": k,
+                    "Full Beta (SE)": "0.000 (—)",
+                    "Full p": "—",
+                    "Full IRR": "1.000",
+                    "Bal. Beta (SE)": "0.000 (—)",
+                    "Bal. p": "—",
+                    "Bal. IRR": "1.000",
+                }
+            )
         else:
             es_rows.append(
                 {
                     "k": k,
                     "Full Beta (SE)": f"{rf.Beta:.3f} ({rf.SE:.3f})",
+                    "Full p": _fmt_p(rf.P_value),
                     "Full IRR": f"{rf.IRR:.3f}",
                     "Bal. Beta (SE)": f"{rb.Beta:.3f} ({rb.SE:.3f})",
+                    "Bal. p": _fmt_p(rb.P_value),
                     "Bal. IRR": f"{rb.IRR:.3f}",
                 }
             )
     t4_es = pd.DataFrame(es_rows)
 
-    # Combine Table 5: sequential rows (M4) + Quartiles alone (2a) + PubYear+Quartiles (2b) + Within-cell exact lag (6a, 6b)!
-    t5_combined_rows = []
-    for _, r in m4_df.iterrows():
-        t5_combined_rows.append(
+    t5_clean = pd.DataFrame(
+        [
             {
-                "Specification": r["Specification"].replace(" x ", " × "),
-                "Slow / Lag Coef (SE)": f"{r['Slow_Beta']:.3f} ({r['Slow_SE']:.3f})",
-                "p-value": f"{r['Slow_p']:.3f}",
-                "VIF": f"{r['VIF_Slow']:.2f}",
-                "N obs": int(r["N_Obs"]),
-            }
-        )
-    for _, r in t5_extra.iterrows():
-        t5_combined_rows.append(
-            {
-                "Specification": str(r["Model"]).replace(" x ", " × "),
+                "Specification": str(r["Specification"]).replace(" x ", " × "),
                 "Slow / Lag Coef (SE)": f"{r['Beta']:.3f} ({r['SE']:.3f})",
-                "p-value": f"{r['p_value']:.3f}",
-                "VIF": "—",
+                "p-value": "<0.001" if r["p_value"] < 0.001 else f"{r['p_value']:.3f}",
+                "VIF": "—" if pd.isna(r["VIF"]) else f"{r['VIF']:.2f}",
                 "N obs": int(r["N_Obs"]),
             }
-        )
-    t5_clean = pd.DataFrame(t5_combined_rows)
+            for _, r in t5_df.iterrows()
+        ]
+    )
 
     m3_clean = pd.DataFrame(
         [
@@ -498,7 +511,7 @@ def build_research_article(target: str, data_dir: Path, out_path: Path) -> Path:
         "Corresponding author: srivastavaswastik90@gmail.com | ORCID: https://orcid.org/0009-0005-8832-0280"
     )
 
-    # Abstract (highlights uncontaminated 2,995 primary + sensitivity + exact-month lag + pre-trend bound; <=220 words)
+    # Abstract (<=250 words; primary 2,995 benchmark + recovered sensitivity + delta-method bound + weighted audit)
     add_heading_black(doc, "Abstract", level=1)
     abstract_text = (
         "Measuring how citation trajectories respond to formal retraction notices is complicated by "
@@ -506,16 +519,17 @@ def build_research_article(target: str, data_dir: Path, out_path: Path) -> Path:
         "(December 8, 2026) to OpenAlex across 2012–2018 publications (retracted 2015–2020; N = 3,346 with "
         "lag ≥ 2 years), our primary outcome-blind random-pool match pairs 2,995 retracted articles 1:1 on "
         "pre-retraction trajectories (51,738 paper-years); adding 179 pairs recovered via 2026 lifetime "
-        "cited-by-count brackets yields 3,174 pairs (54,892 paper-years). Under Pair × Year fixed effects "
-        "PPML, citations fall by 52.6% in the uncontaminated random-pool sample (β = −0.746, p < 0.001), "
-        "52.8% when restricted to article–article pairs, 62.1% excluding partial retraction year k = 0, and "
-        "51.6% in the combined sample (vs. 45.1% in the 179 lifetime-conditioned pairs). Bottom-quartile Q1 "
-        "papers drop 23.6% due to floor compression versus 46.6–52.8% across Q2–Q4. Balanced-panel pre-trends "
-        "show minor leakage (placebo β = −0.046, p = 0.042; TWFE +9.2%, p < 0.001 due to staggered cohort "
-        "pooling), yet a linear pre-trend extrapolation bound still leaves a −60.3% drop at year +5. Exact-month "
-        "lag within (PubYear × RetYear) cells breaks the APC identity and yields statistically inconclusive "
-        "lag differences (p = 0.082–0.253). An audit of 765 citing works finds 4.6% retraction-notice and "
-        "9.5% self-citations."
+        "cited-by-count brackets yields 3,174 pairs (54,892 paper-years) as a sensitivity check. Under Pair "
+        "× Year fixed effects PPML on the primary sample, citations fall by 52.6% (β = −0.746, p < 0.001), "
+        "52.8% for strict article–article pairs, 62.1% excluding partial retraction year k = 0, and 51.6% in "
+        "the combined sample (vs. 45.1% in the 179 lifetime-conditioned pairs; z = 1.58, p = 0.113). Bottom-"
+        "quartile Q1 papers show a non-significant −14.4% drop (p = 0.328) due to floor compression versus "
+        "−46.8% to −54.0% across Q2–Q4. Balanced-panel pre-trends exhibit minor leakage (placebo β = −0.049, "
+        "p = 0.040; TWFE +7.8%, p = 0.001 from cross-cohort calendar-year pooling), yet a covariance-"
+        "propagated linear pre-trend extrapolation leaves a −61.3% net drop at year +5 (z = −9.94). Exact-"
+        "month lag within (PubYear × RetYear) cells breaks the APC identity with statistically inconclusive "
+        "estimates (p = 0.127–0.454). A post-stratified audit of 810 citing works yields 4.7% retraction-"
+        "notice and 8.8% self-citations."
     )
     assert len(abstract_text.split()) <= 250, f"Abstract too long: {len(abstract_text.split())}"
     doc.add_paragraph(abstract_text)
@@ -545,10 +559,11 @@ def build_research_article(target: str, data_dir: Path, out_path: Path) -> Path:
         f"we provide a fully reproducible, open-data benchmark linking Crossref Retraction Watch to OpenAlex "
         f"{ct.paren('priem2022')} comparing an outcome-blind random-pool match (2,995 pairs) against lifetime-bracket "
         f"recovery (179 pairs), alongside article–article, Drop k = 0, and top-1% trim checks. Second, we "
-        f"decompose the TWFE–Pair × Year FE divergence, diagnose a +9.2% staggered-timing sign-flip in the "
-        f"TWFE placebo, and construct a linear pre-trend sensitivity bound following {ct.narr('rambachan2023')}. "
-        f"Third, we resolve the Age–Period–Cohort (APC) identity between publication year, retraction year, "
-        f"and calendar lag by testing exact day/month-level lag within (PubYear × RetYear) cells."
+        f"decompose the TWFE–Pair × Year FE divergence, diagnose a +7.8% cross-cohort calendar-year pooling "
+        f"sign-flip in the TWFE placebo, and construct a covariance-propagated linear pre-trend sensitivity "
+        f"bound inspired by {ct.narr('rambachan2023')}. Third, we resolve the Age–Period–Cohort (APC) identity "
+        f"between publication year, retraction year, and calendar lag by testing exact day/month-level lag "
+        f"within (PubYear × RetYear) cells."
     )
 
     # 2. Related work
@@ -563,42 +578,51 @@ def build_research_article(target: str, data_dir: Path, out_path: Path) -> Path:
         f"Subsequent Retraction Watch analyses documented misconduct trends {ct.paren('steen2011', 'fang2012')} "
         f"and paper-mill retractions {ct.paren('cabanac2021', 'else2021')}, while recent audits evaluated "
         f"OpenAlex's coverage of retracted works and references against Web of Science and Scopus "
-        f"{ct.paren('ortega2024', 'culbert2025')}. Within the informetrics literature, Poisson and PPML "
-        f"count-data regressions have been applied to international collaboration outcomes {ct.paren('jiang2018')} "
-        f"and citation-based self-citation incentives {ct.paren('abramo2021')}, building on "
-        f"{ct.narr('silva2006')} and {ct.narr('correia2020')}, while {ct.narr('abadie2022')} formalized "
-        f"pair-clustered inference after matching without replacement."
+        f"{ct.paren('ortega2024', 'culbert2025')}. Within the informetrics literature, fixed-effects Poisson / "
+        f"PPML models have been applied to scientific team dynamics {ct.paren('wang2015')} and panel "
+        f"negative-binomial regressions to citation-based self-citation incentives {ct.paren('abramo2021')}, "
+        f"building on {ct.narr('silva2006')} and {ct.narr('correia2020')}, while {ct.narr('abadie2022')} "
+        f"formalized pair-clustered inference after matching without replacement."
     )
 
     # 3. Data and methods
     add_heading_black(doc, "3. Data and methods", level=1)
     doc.add_paragraph(
-        f"We link the Crossref Retraction Watch snapshot (December 8, 2026) to OpenAlex counts_by_year histories "
-        f"{ct.paren('priem2022')}. Filtering to 2012–2018 research articles retracted in 2015–2020 yields 7,214 "
-        f"unique DOIs: 2,018 with calendar lag ≤ 0 years, 1,850 with lag = 1 year, and 3,346 with lag ≥ 2 years "
-        f"(ensuring at least two pre-retraction years and five post-retraction years through 2025). Direct "
-        f"inspection of 2012–2015 works confirms zero left-truncation in OpenAlex counts_by_year. Within each "
-        f"(journal, publication year) cell, we first draw an outcome-blind random sample of up to 25 non-retracted "
-        f"type:article works and match 1:1 without replacement by minimizing year-by-year L1 trajectory distance "
-        f"within caliper max(3, 0.5 × pre-retraction citations in k ∈ [−3, −1]), yielding our primary "
-        f"uncontaminated sample of 2,995 pairs (51,738 paper-years). For initially unmatched high-cited papers, "
-        f"we also ran 314 targeted OpenAlex bracket queries ([0.4×C, 1.6×C + 5]) where C is the paper's 2026 "
-        f"lifetime cited_by_count, recovering 179 additional pairs (combined 3,174 pairs, 54,892 paper-years; "
-        f"Table 1). Because filtering on 2026 lifetime citations conditions on post-treatment outcomes—risking "
-        f"selection of slower-growing controls—we designate the 2,995 random-pool sample as our primary "
-        f"benchmark and report the 179 recovered pairs separately."
+        f"We link the Crossref Retraction Watch snapshot (December 8, 2026; 74,408 rows) to OpenAlex "
+        f"counts_by_year histories {ct.paren('priem2022')}. Filtering to 2012–2018 research articles retracted "
+        f"in 2015–2020 yields 7,214 unique DOIs: 2,018 with calendar lag ≤ 0 years, 1,850 with lag = 1 year, "
+        f"and 3,346 with lag ≥ 2 years (ensuring at least two pre-retraction years and five post-retraction "
+        f"years through 2025). Direct inspection of 2012–2015 works confirms zero left-truncation in OpenAlex "
+        f"counts_by_year. Within each (journal, publication year) cell, we first draw an outcome-blind random "
+        f"sample of up to 25 non-retracted type:article works and match 1:1 without replacement by minimizing "
+        f"year-by-year L1 trajectory distance within caliper max(3, 0.5 × pre-retraction citations in k ∈ [−3, −1]), "
+        f"yielding our primary uncontaminated sample of 2,995 pairs (51,738 paper-years; 1,086 fast lag = 2 and "
+        f"1,909 slow lag ≥ 3 pairs). For initially unmatched high-cited papers, we also ran 314 targeted OpenAlex "
+        f"bracket queries ([0.4×C, 1.6×C + 5]) where C is the paper's 2026 lifetime cited_by_count, recovering "
+        f"179 additional pairs (combined 3,174 pairs, 54,892 paper-years; Table 1). Because filtering on 2026 "
+        f"lifetime citations conditions on post-treatment outcomes—risking selection of slower-growing controls—"
+        f"all primary analyses use the 2,995 random-pool sample, with the 179 recovered pairs and combined sample "
+        f"evaluated in Table 3B and Table S4."
     )
     doc.add_paragraph(
-        f"In the combined 3,174-pair sample, 100% of OpenAlex controls are tagged type:article, whereas treated "
-        f"records comprise 2,978 article (93.8%), 71 review (2.2%), 64 retraction (2.0%, reflecting post-retraction "
-        f"re-tagging), and 61 other works (1.9%); we therefore test strict article–article restrictions in both "
-        f"random-pool (2,822 pairs) and combined (2,978 pairs) samples. Pre-retraction central tendencies are "
-        f"closely balanced (k ∈ [−3, −1]: treated mean 10.35, SD 36.84, median 4 vs. control mean 8.95, SD 24.47, "
-        f"median 4; SMD = 0.045; cumulative SMD = 0.044), though variance ratios (2.27 window; 2.20 cumulative) "
-        f"exceed 2.0 due to right-tail skew (Table S3). To audit OpenAlex counts_by_year contamination, we drew "
-        f"a stratified random sample of 100 matched retracted papers (50 fast lag = 2; 50 slow lag > 2) and "
-        f"inspected all 765 citing works in k ∈ {{0, +1}}: retraction/erratum notices account for 4.6% (35/765; "
-        f"95% Wilson CI [3.3%, 6.3%]) and author self-citations account for 9.5% (73/765; 95% Wilson CI [7.7%, 11.8%])."
+        f"In the primary 2,995-pair random-pool sample, 100% of OpenAlex controls are tagged type:article, whereas "
+        f"treated records comprise 2,822 article (94.2%) and 173 non-article works (5.8%: 64 retraction, 58 review, "
+        f"18 book-review, 17 reference-entry, and 16 other types); we therefore report strict article–article "
+        f"restrictions in Table 3B (2,822 random-pool pairs). Pre-retraction central tendencies in the 2,995-pair "
+        f"benchmark are closely balanced (k ∈ [−3, −1]: treated mean 9.34, SD 36.36, median 4 vs. control mean "
+        f"8.20, SD 23.93, median 3; SMD = 0.037; cumulative pre-retraction mean 12.05 vs. 10.36; SMD = 0.038), "
+        f"though variance ratios (2.31 window; 2.25 cumulative) exceed 2.0 due to right-tail skew (Table S3). To "
+        f"audit OpenAlex counts_by_year contamination, we drew a stratified random sample of 100 matched "
+        f"retracted articles (50 fast lag = 2; 50 slow lag ≥ 3; random seed 42) from the 2,995 primary pool "
+        f"and retrieved all 810 OpenAlex citing works in k ∈ {{0, +1}} (393 fast, 417 slow). Retraction/erratum "
+        f"notices were flagged when citing work.type ∈ {{'erratum', 'retraction'}} or lowercase title contained "
+        f"'retract', 'erratum', or 'corrigendum'; self-citations were flagged by non-empty overlap of OpenAlex "
+        f"author.id sets between cited and citing works. Because equal 50/50 sampling overweights fast retractions "
+        f"relative to their 36.3% population share (1,086/2,995), we compute post-stratified population-weighted "
+        f"shares and 1,000-replicate stratified paper-cluster bootstrap 95% CIs: retraction/erratum notices account "
+        f"for 4.7% weighted (cluster bootstrap 95% CI [2.8%, 7.9%]; unweighted 36/810 = 4.4%, [2.7%, 7.2%]) and "
+        f"author self-citations account for 8.8% weighted (cluster bootstrap 95% CI [5.2%, 13.8%]; unweighted "
+        f"73/810 = 9.0%, [5.3%, 13.9%])."
     )
     doc.add_paragraph(
         f"Crucially, this design identifies the citation response to the formal retraction event conditional on "
@@ -620,146 +644,182 @@ def build_research_article(target: str, data_dir: Path, out_path: Path) -> Path:
     # 4. Results
     add_heading_black(doc, "4. Results", level=1)
     doc.add_paragraph(
-        f"Table 1 traces sample attrition across all specifications, and Table 2 summarizes citation distributions. "
-        f"Table 3A decomposes the 10.5-point gap between TWFE (−41.1%, N = 49,757) and Pair × Year FE (−51.6%, "
-        f"N = 40,429): re-estimating TWFE on the identical non-separated Pair × Year sample (Model 1b, keeping 147 "
-        f"TWFE singletons via fixef_rm='none') yields −41.7% (N = 40,429), proving separation explains just 0.6 "
-        f"points, Journal × Year FE explains 5.7 points (−47.4%), and within-pair shocks explain 4.2 points. "
-        f"Table 3B reports the core sample-split and robustness checks: in the primary uncontaminated random-pool "
-        f"sample (2,995 pairs), citations fall by 52.6% (β = −0.746, p < 0.001), whereas the 179 lifetime-recovered "
-        f"pairs show a noticeably smaller 45.1% drop (β = −0.600, p < 0.001)—confirming the downward bias from "
-        f"post-treatment lifetime conditioning. Restricting strictly to article–article pairs yields −52.8% "
-        f"(random pool) and −52.2% (combined). Dropping the partial retraction year (k = 0), where notice and "
-        f"self-citations concentrate, sharpens the penalty to −62.1% (random pool) and −61.1% (combined). "
-        f"Top-1% trimming yields −51.1%, while quartile stratification confirms −46.6% to −52.8% declines in "
-        f"Q2–Q4 versus −23.6% floor compression in Q1. Disaggregated 5-way reason and 4-way discipline interactions "
-        f"are all non-significant (Table S1)."
+        f"Table 1 traces sample attrition across all specifications, and Table 2 summarizes citation distributions "
+        f"in the primary 2,995-pair random-pool sample (combined 3,174-pair statistics appear in Table S4). "
+        f"Table 3A decomposes the 10.9-point gap between TWFE (−41.7%, N = 46,648) and Pair × Year FE (−52.6%, "
+        f"N = 37,609; 2,834 appearing pairs, of which 2,565 pairs have both members non-separated and contribute "
+        f"18,449 two-member pair-years): re-estimating TWFE on the identical non-separated Pair × Year sample "
+        f"(Model 1b via fixef_rm='none') yields −42.4% (N = 37,609), proving separation explains just 0.8 points, "
+        f"Journal × Year FE explains 6.3 points (−48.7%, N = 41,658), and within-pair shocks explain 3.8 points. "
+        f"Table 3B reports sample-split and robustness checks: in the primary uncontaminated random-pool sample, "
+        f"citations fall by 52.6% (β = −0.746, p < 0.001), whereas the 179 lifetime-recovered pairs yield −45.1% "
+        f"(β = −0.600, p < 0.001). In a formal pooled interaction test, the recovered-versus-random difference is "
+        f"β = +0.146 (SE = 0.092, z = 1.58, p = 0.113)—directionally consistent with post-treatment conditioning "
+        f"bias and compositional skew toward higher-impact Bio/Clinical articles (Table S3), rather than proving "
+        f"bias in isolation. Restricting strictly to article–article pairs yields −52.8% (2,822 matched pairs, "
+        f"N = 35,793); dropping partial retraction year k = 0 sharpens the penalty to −62.1% (N = 32,435); and "
+        f"top-1% trimming yields −53.0% (N = 37,071). Quartile stratification confirms uniform −46.8% to −54.0% "
+        f"declines across Q2–Q4 versus a non-significant −14.4% drop (p = 0.328) in bottom-quartile Q1 due to "
+        f"floor compression. Disaggregated 5-way reason and 4-way discipline interactions are all non-significant "
+        f"(p ≥ 0.116; Table S1)."
     )
 
     add_manuscript_table(
         doc,
         attrition_df,
         "Table 1  Sample attrition and estimation-sample bookkeeping",
-        note="Note: Model 1b retains 147 paper_id singletons (fixef_rm='none') so it matches Model 1d's exact N = 40,429; singleton FEs contribute zero score to the Poisson likelihood, leaving Model 1b's estimate (−0.540, SE = 0.033) unchanged to three decimals."
+        note="Note: Primary Pair × Year FE (N = 37,609) retains 2,834 appearing pairs (2,565 both-surviving pairs = 36,898 rows plus 711 single-member rows). Model 1b retains the exact same 37,609-row sample via fixef_rm='none'; 147 paper singletons contribute zero likelihood score."
     )
-    add_manuscript_table(doc, t1, "Table 2  Summary statistics: retracted vs. matched control papers (combined 3,174 pairs)")
-    add_manuscript_table(doc, _format_reg_df(decomp), "Table 3A  PPML specification decomposition across fixed-effects structures")
-    add_manuscript_table(doc, _format_reg_df(rob_main), "Table 3B  Sample-split (random-pool vs. recovered), article-only, Drop k = 0, and quartile robustness")
+    add_manuscript_table(doc, t1, "Table 2  Summary statistics: retracted vs. matched control papers (primary random-pool sample, N = 2,995 pairs)")
+    add_manuscript_table(doc, _format_reg_df(decomp), "Table 3A  PPML specification decomposition across fixed-effects structures (primary 2,995 sample)")
+    add_manuscript_table(
+        doc,
+        _format_reg_df(rob_main),
+        "Table 3B  Sample-split (random-pool vs. recovered), article-only, Drop k = 0, and quartile robustness",
+        note="Note: Primary-sample quartiles Q1–Q4 sum to 37,608 observations rather than 37,609 because one boundary observation is separated under within-quartile singleton partitioning."
+    )
 
     doc.add_paragraph(
-        f"Fig. 1 and Table 4 report Pair × Year FE event-study estimates. In the full sample (N = 40,429), "
-        f"pre-retraction leads are modest (k = −3: +0.030, p = 0.398; k = −2: +0.036, p = 0.148; Wald p = 0.350); "
-        f"in the balanced lag ≥ 3 panel (N = 27,709), k = −3 is +0.071 (p = 0.021) and k = −2 is +0.034 "
-        f"(p = 0.150; Wald p = 0.068). Following {ct.narr('rambachan2023')}, linearly extrapolating the balanced "
-        f"pre-trend slope (−0.0356/yr from k = −3 to k = −1) six years forward to k = +5 yields −0.214 of "
-        f"counterfactual drift; subtracting this drift from the observed k = +5 estimate (−1.138, SE = 0.045) "
-        f"still leaves a net penalty of −0.925 (IRR = 0.397, −60.3%, z = −20.68, p < 0.001)."
+        f"Fig. 1 and Table 4 report primary Pair × Year FE event-study estimates (N = 37,609). In the full "
+        f"primary sample, pre-retraction leads are non-significant (k = −3: +0.021, p = 0.589; k = −2: +0.029, "
+        f"p = 0.184; Wald p = 0.372); in the balanced lag ≥ 3 panel (N = 25,407; 1,909 matched pairs), k = −3 is "
+        f"+0.072 (p = 0.031) and k = −2 is +0.036 (p = 0.078; Wald p = 0.082). Inspired by {ct.narr('rambachan2023')} "
+        f"(as a linear extrapolation sensitivity check rather than the full Δ^SD(M) breakdown set), projecting "
+        f"the balanced pre-trend slope (−0.0359/yr from k = −3 to k = −1) six years forward to k = +5 gives "
+        f"−0.216 of counterfactual drift; subtracting this drift from k = +5 (−1.164, SE = 0.048) leaves a net "
+        f"penalty of −0.949 (IRR = 0.387, −61.3%; covariance-propagated delta-method SE = 0.095, z = −9.94, "
+        f"p < 0.001)."
     )
-    fig1_path = data_dir / "figure1_v4.png"
+    fig1_path = data_dir / "figure1_2995.png"
     if fig1_path.exists():
         p_f1 = doc.add_paragraph()
         p_f1.alignment = WD_ALIGN_PARAGRAPH.CENTER
         p_f1.add_run().add_picture(str(fig1_path), width=Inches(5.6))
         p_f1c = doc.add_paragraph()
         p_f1c.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        r_f1c = p_f1c.add_run("Fig. 1  Pair × Year FE event-study PPML estimates (combined sample, N = 40,429)")
+        r_f1c = p_f1c.add_run("Fig. 1  Pair × Year FE event-study PPML estimates (primary random-pool sample, N = 37,609)")
         r_f1c.italic = True
         r_f1c.font.size = Pt(10.5)
 
-    add_manuscript_table(doc, t4_es, "Table 4  Dynamic Pair × Year FE event-study coefficients: full vs. balanced (lag ≥ 3) panel")
+    add_manuscript_table(doc, t4_es, "Table 4  Dynamic Pair × Year FE event-study coefficients: primary full vs. balanced (lag ≥ 3) panel")
 
-    # 4.1 Corrected APC Interpretation + Within-Cell Exact-Month Lag (Critique #1)
+    # 4.1 Corrected APC Interpretation + Within-Cell Exact-Month Lag
     add_heading_black(doc, "4.1 Retraction lag, APC collinearity, and within-cell exact-month tests", level=2)
     doc.add_paragraph(
-        f"Table 5 examines why unadjusted comparisons (Fig. 2) show smaller drops for slow retractions "
-        f"(β = +0.283, SE = 0.097, p = 0.003). Adding publication-year FE alone (Model 2) halves the slow-lag "
-        f"coefficient to +0.161 (p = 0.014), and controlling for both publication-year FE and pre-citation "
-        f"quartiles without retraction-year FE (Model 2b) leaves a statistically significant +0.213 (p = 0.002) "
-        f"within-cohort gap. Conversely, retraction-year FE alone (Model 3) leaves Slow unchanged (+0.293, "
-        f"p = 0.003). Entering both PubYear FE and RetYear FE simultaneously (Models 4–5) reduces the binary "
-        f"Slow indicator to +0.089–0.120 (p = 0.139–0.268); however, because calendar lag satisfies the exact "
-        f"Age–Period–Cohort (APC) identity Lag ≡ RetYear − PubYear, unrestricted PubYear FE + RetYear FE "
-        f"mathematically absorbs 100% of any linear lag gradient regardless of the binary indicator's modest VIF "
-        f"(2.16–2.23). To break the calendar-year APC identity directly, Models 6a–6b exploit exact day/month-level "
-        f"variation in OriginalPaperDate and RetractionDate within identical (PubYear × RetYear) cells (up to 22 "
-        f"months of within-cell spread). Within cells, continuous exact lag (in years) is small and non-significant "
-        f"(β = +0.072, SE = 0.063, p = 0.253), while binary exact lag > 24 months is positive but marginal "
-        f"(β = +0.260, SE = 0.150, p = 0.082)."
+        f"Table 5 examines why unadjusted comparisons in the primary sample (Fig. 2) show smaller drops for "
+        f"slow retractions (β = +0.331, SE = 0.105, p = 0.002; −63.7% fast lag = 2 vs. −49.4% slow lag ≥ 3). "
+        f"Adding publication-year FE alone (Model 2) reduces the slow-lag coefficient to +0.205 (p = 0.002), and "
+        f"controlling for publication-year FE plus pre-citation quartiles (Model 2b) leaves a significant +0.268 "
+        f"(p < 0.001) within-cohort gap. Conversely, retraction-year FE alone (Model 3) leaves Slow unchanged "
+        f"(+0.335, p = 0.002). Entering both PubYear FE and RetYear FE simultaneously (Models 4–5) reduces Slow "
+        f"to +0.105–0.152 (p = 0.070–0.200); however, because calendar lag satisfies the exact Age–Period–Cohort "
+        f"(APC) identity Lag ≡ RetYear − PubYear, unrestricted PubYear FE + RetYear FE absorbs 100% of any "
+        f"linear lag gradient regardless of the binary indicator's VIF (2.16–2.24). To break the APC identity, "
+        f"Models 6a–6b exploit exact day/month-level variation in OriginalPaperDate and RetractionDate within "
+        f"identical (PubYear × RetYear) cells (within-cell exact-lag SD = 4.89 months across all 2,995 pairs). "
+        f"Crucially, because every RetYear − PubYear ≥ 3 paper has exact lag ≥ 25 months, Model 6b (Exact lag > 24 "
+        f"months) draws identifying variation exclusively from the 1,086 calendar lag = 2 pairs (spanning 13–35 "
+        f"months). Within cells, both continuous exact lag (β = +0.047/yr, SE = 0.063, p = 0.454) and >24-month "
+        f"lag (β = +0.239, SE = 0.157, p = 0.127) are imprecisely estimated and statistically inconclusive."
     )
-    add_manuscript_table(doc, t5_clean, "Table 5  Retraction-lag diagnostics: cohort controls, citation quartiles, and within-(PubYear × RetYear) exact-month lag")
+    add_manuscript_table(doc, t5_clean, "Table 5  Retraction-lag diagnostics: cohort controls, citation quartiles, and within-(PubYear × RetYear) exact-month lag (primary sample)")
 
-    fig2_path = data_dir / "figure2_v4.png"
+    fig2_path = data_dir / "figure2_2995.png"
     if fig2_path.exists():
         p_f2 = doc.add_paragraph()
         p_f2.alignment = WD_ALIGN_PARAGRAPH.CENTER
         p_f2.add_run().add_picture(str(fig2_path), width=Inches(5.6))
         p_f2c = doc.add_paragraph()
         p_f2c.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        r_f2c = p_f2c.add_run("Fig. 2  Unadjusted Pair × Year FE event-study curves by calendar lag (lag = 2 vs. lag ≥ 3)")
+        r_f2c = p_f2c.add_run("Fig. 2  Unadjusted Pair × Year FE event-study curves by calendar lag (primary sample: lag = 2 vs. lag ≥ 3)")
         r_f2c.italic = True
         r_f2c.font.size = Pt(10.5)
 
-    # 4.2 Placebo Test & TWFE Sign-Flip Diagnosis
+    # 4.2 Placebo Test & TWFE Sign-Flip Diagnosis + Fig. 3
     add_heading_black(doc, "4.2 Placebo falsification and diagnosis of the TWFE sign-flip", level=2)
     doc.add_paragraph(
-        f"Table 6 evaluates a placebo reassignment at k ≥ −2 strictly within pre-retraction years k ∈ [−3, −1] "
-        f"on the balanced lag ≥ 3 panel. Under Pair × Year FE, the placebo estimate is small but statistically "
-        f"significant (β = −0.046, SE = 0.023, p = 0.042, N = 8,619), indicating minor residual pre-trend "
-        f"leakage—consistent with the gentle pre-retraction peak between k = −3 (+0.071) and k = −1 (0.000) "
-        f"in Table 4. By contrast, calendar-year TWFE yields an opposite-signed, highly significant +9.2% "
-        f"placebo (β = +0.088, SE = 0.022, p < 0.001). Adding Retraction Year × Year FE alone (with identical "
-        f"N = 10,356) immediately reverses the TWFE estimate from +0.088 to −0.048 (p = 0.019)—matching Pair × "
-        f"Year FE (−0.046)—while Cohort (Pub × Ret) × Year FE yields −0.046 (p = 0.035). This provides a direct "
-        f"applied demonstration of staggered-timing bias {ct.paren('goodman2021', 'dechaisemartin2020')}: pooling "
-        f"calendar-year FE compares earlier-retracted cohorts near k = −1 against later-retracted cohorts at "
-        f"k = −3 in the same calendar year, inverting the pre-trend sign."
+        f"Table 6 and Fig. 3 evaluate a placebo reassignment at k ≥ −2 strictly within pre-retraction years "
+        f"k ∈ [−3, −1] on the primary balanced lag ≥ 3 panel. Under Pair × Year FE, the placebo estimate is small "
+        f"but statistically significant (β = −0.049, SE = 0.024, p = 0.040, N = 7,864), indicating minor residual "
+        f"pre-trend leakage consistent with the k = −3 lead (+0.072, p = 0.031) in Table 4. By contrast, "
+        f"calendar-year TWFE yields an opposite-signed, highly significant +7.8% placebo (β = +0.075, SE = 0.023, "
+        f"p = 0.001, N = 9,525). Because every retracted article is paired with a never-treated control, there are "
+        f"no 'already-treated as control' forbidden comparisons in the classical Goodman–Bacon sense; instead, the "
+        f"+7.8% TWFE artifact stems from cross-cohort calendar-year shock pooling: within k ∈ [−3, −1], earlier "
+        f"calendar years disproportionately hold k = −3 observations (fake_post = 0) while later calendar years "
+        f"hold k = −1 observations (fake_post = 1), confounding fake_post with calendar-year shifts across cohorts. "
+        f"Adding Retraction Year × Year FE alone immediately reverses TWFE to −0.054 (p = 0.011, N = 9,525), "
+        f"matching Pair × Year FE (−0.049), while PubYear × Year FE removes the positive jump (−0.031, p = 0.165) "
+        f"and Cohort (Pub × Ret) × Year FE yields −0.053 (p = 0.021)."
     )
-    add_manuscript_table(doc, m3_clean, "Table 6  Placebo falsification test and staggered-timing diagnosis of the TWFE sign-flip")
+    add_manuscript_table(
+        doc,
+        m3_clean,
+        "Table 6  Placebo falsification test and staggered-timing diagnosis of the TWFE sign-flip (primary balanced sample)",
+        note="Note: Between TWFE + Cohort × Year FE (N = 9,525) and Pair × Year FE (N = 7,864), 1,661 rows are dropped because they correspond to separated both-zero pair-years within k ∈ [−3, −1]."
+    )
+
+    fig3_path = data_dir / "figure3_placebo_2995.png"
+    if fig3_path.exists():
+        p_f3 = doc.add_paragraph()
+        p_f3.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p_f3.add_run().add_picture(str(fig3_path), width=Inches(5.6))
+        p_f3c = doc.add_paragraph()
+        p_f3c.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        r_f3c = p_f3c.add_run("Fig. 3  Pre-retraction placebo PPML estimates across fixed-effects specifications (primary balanced sample)")
+        r_f3c.italic = True
+        r_f3c.font.size = Pt(10.5)
 
     # 5. Discussion
     add_heading_black(doc, "5. Discussion", level=1)
     doc.add_paragraph(
-        f"In the outcome-blind random-pool benchmark (2,995 pairs), formal retraction triggers a −52.6% citation "
-        f"response (−62.1% excluding k = 0; −52.8% for article–article pairs). By contrast, the 179 pairs recovered "
-        f"via 2026 lifetime cited-by-count brackets exhibit a noticeably smaller −45.1% drop, illustrating how "
-        f"conditioning control selection on post-treatment citation counts attenuates estimated penalties. Our "
-        f"audit of 765 citing works confirms that retraction notices (4.6%, 95% CI [3.3%, 6.3%]) and self-citations "
-        f"(9.5%, 95% CI [7.7%, 11.8%]) remain modest relative to the overall decline, while quartile splits reveal "
-        f"uniform −46.6% to −52.8% declines in Q2–Q4 versus −23.6% floor compression in Q1."
+        f"In the outcome-blind random-pool benchmark (2,995 pairs), formal retraction triggers a −52.6% overall "
+        f"citation response and −62.1% once partial retraction-year exposure (k = 0) is excluded—bringing "
+        f"open-data OpenAlex estimates directly in line with the 60–70% proprietary Web of Science declines "
+        f"reported by {ct.narr('lu2013')}. By contrast, the 179 pairs recovered via 2026 lifetime cited-by-count "
+        f"brackets yield −45.1% (difference p = 0.113), illustrating how post-treatment conditioning plus skewness "
+        f"toward higher-impact fields can soften measured penalties. Our post-stratified audit of 810 citing "
+        f"works confirms that retraction notices (4.7%, cluster bootstrap 95% CI [2.8%, 7.9%]) and self-citations "
+        f"(8.8%, [5.2%, 13.8%]) account for modest shares of immediate k ∈ {{0, +1}} citations. Quartile splits "
+        f"reveal uniform −46.8% to −54.0% declines across Q2–Q4 versus a non-significant −14.4% drop in Q1 "
+        f"(p = 0.328): because 38.8% of treated pre-retraction observations in the primary sample already equal "
+        f"zero citations—and 9,136 separated both-zero rows drop within Q1—low-cited articles experience floor "
+        f"compression and minimal identifying headroom for proportional declines."
     )
     doc.add_paragraph(
         f"Comparing Table 5 and Table 6 clarifies how distinct cohort margins govern different biases. In Table 5, "
-        f"publication-year FE cuts the raw slow-lag gap nearly in half (+0.283 → +0.161; +0.213 with quartiles) "
-        f"because lag correlates with article age along the citation life cycle, whereas retraction-year FE alone "
-        f"leaves it unchanged (+0.293). Because entering PubYear FE + RetYear FE simultaneously runs into the "
-        f"calendar-year APC identity (absorbing any linear lag gradient), only within-(PubYear × RetYear) exact-month "
-        f"variation isolates pure lag: here, continuous exact lag is non-significant (p = 0.253) and >24-month "
-        f"lag is marginal (p = 0.082). Conversely, in Table 6, retraction-year × year FE is what eliminates the "
-        f"TWFE placebo sign-flip (+0.088 → −0.048), because staggered retraction dates across calendar years "
-        f"drive cross-cohort TWFE comparison bias."
+        f"publication-year FE reduces the raw slow-lag gap (+0.331 → +0.205; +0.268 with quartiles) because lag "
+        f"correlates with article age along the citation life cycle, whereas retraction-year FE leaves it unchanged "
+        f"(+0.335). Entering PubYear FE + RetYear FE together runs into the calendar-year APC identity; when "
+        f"exact-month variation is used inside (PubYear × RetYear) cells, Models 6a–6b yield imprecisely "
+        f"estimated, statistically inconclusive differences (p = 0.127–0.454), especially for Model 6b which is "
+        f"identified solely inside lag = 2 cells, rather than proving the absence of true lag effects. Conversely, "
+        f"in Table 6, Retraction Year × Year FE is what flips the TWFE placebo (+0.075 → −0.054), proving that "
+        f"cross-cohort calendar-year pooling across retraction cohorts drives the TWFE sign reversal."
     )
     add_heading_black(doc, "5.1 Limitations", level=2)
     doc.add_paragraph(
         f"First, retraction timing is non-random, so our estimates capture the citation response to formal "
-        f"retraction rather than the causal effect of underlying misconduct; a modest pre-retraction drift "
-        f"(β = −0.046, p = 0.042) remains detectable in the balanced placebo test, though linear extrapolation "
-        f"bounds confirm a −60.3% net penalty at k = +5. Second, 129 high-cited papers failed the caliper, "
-        f"variance ratios exceed 2.0 (2.20–2.27), and recovered pairs skew toward higher-impact Bio/Clinical "
-        f"articles (Table S3). Third, OpenAlex reference coverage differs modestly from Web of Science and Scopus "
-        f"{ct.paren('ortega2024', 'culbert2025')} and aggregate counts do not separate critical from unaware "
-        f"citations {ct.paren('barilan2017', 'hsiao2021')}."
+        f"retraction conditional on being retracted rather than the causal effect of underlying misconduct; "
+        f"a modest pre-retraction drift (β = −0.049, p = 0.040) remains detectable in the balanced placebo test, "
+        f"though covariance-propagated linear extrapolation still leaves a −61.3% net penalty at k = +5 (z = −9.94). "
+        f"Second, caliper matching excludes highly cited unmatched outliers, variance ratios exceed 2.0 (2.25–2.31), "
+        f"and recovered sensitivity pairs skew toward Bio/Clinical articles (Table S3). Third, OpenAlex coverage "
+        f"differs modestly from Web of Science and Scopus {ct.paren('ortega2024', 'culbert2025')}, aggregate counts "
+        f"do not separate critical from unaware citations {ct.paren('barilan2017', 'hsiao2021')}, and within-cell "
+        f"exact-month lag tests lack power to resolve modest lag gradients."
     )
 
     # 6. Conclusions
     add_heading_black(doc, "6. Conclusions", level=1)
     doc.add_paragraph(
-        f"Across 2,995 outcome-blind matched pairs linking Crossref Retraction Watch to OpenAlex (and 3,174 "
-        f"combined pairs), Pair × Year FE PPML models document a 52.6% post-retraction citation decline (62.1% "
-        f"excluding k = 0) across citation quartiles Q2–Q4, with −23.6% floor compression in Q1 and a −60.3% net "
-        f"effect at year +5 even after linear pre-trend extrapolation. Within-(PubYear × RetYear) exact-month "
-        f"tests show residual retraction-lag effects are weak (p = 0.082–0.253) once article age and cohort "
-        f"timing are controlled, while calendar-year TWFE exhibits a +9.2% staggered-timing placebo artifact that "
-        f"vanishes under Retraction Year × Year FE."
+        f"Across 2,995 outcome-blind matched pairs linking Crossref Retraction Watch to OpenAlex (with 179 "
+        f"recovered pairs analyzed separately), Pair × Year FE PPML models document a 52.6% post-retraction "
+        f"citation decline (62.1% excluding k = 0) across Q2–Q4, floor compression in Q1 (−14.4%, p = 0.328), "
+        f"and a −61.3% net penalty at year +5 after covariance-propagated linear pre-trend extrapolation. "
+        f"Within-(PubYear × RetYear) exact-month tests yield statistically inconclusive lag differences "
+        f"(p = 0.127–0.454) due to reduced identifying variation rather than establishing null lag effects, while "
+        f"calendar-year TWFE exhibits a +7.8% cross-cohort placebo bias eliminated by Retraction Year × Year FE."
     )
 
     # Declarations
@@ -783,8 +843,7 @@ def build_research_article(target: str, data_dir: Path, out_path: Path) -> Path:
         doc.add_paragraph(
             "Retraction Watch data are publicly available via Crossref GitLab, citation histories are retrieved "
             "from the OpenAlex API, and all analysis code is archived at https://github.com/Swastik-Sri/ARWA. "
-            "Online supplementary tables (Tables S1–S3) are provided in supplementary_JOI.docx, and submission "
-            "highlights in highlights_JOI.txt."
+            "Online supplementary tables (Tables S1–S4) are provided in supplementary_JOI.docx."
         )
     else:
         add_heading_black(doc, "Declarations", level=1)
@@ -809,17 +868,30 @@ def build_research_article(target: str, data_dir: Path, out_path: Path) -> Path:
 
 
 def build_supplementary_joi(data_dir: Path, out_path: Path) -> Path:
-    het_fine = pd.read_csv(data_dir / "table_het_fine_v4.csv")
+    het_fine = pd.read_csv(data_dir / "table_s1_het_2995.csv")
     flex_all = pd.read_csv(data_dir / "table_flex_full_coefs_v4.csv")
     m5_df = pd.read_csv(data_dir / "table_m5_recovered_vs_natural.csv")
+    t2_comb = pd.read_csv(data_dir / "table_s4_summary_3174.csv").rename(
+        columns={
+            "Group": "Group",
+            "Period": "Period",
+            "N_Papers": "N papers",
+            "N_Paper_Years": "N paper-years",
+            "Mean_Citations": "Mean",
+            "SD_Citations": "SD",
+            "Median_Citations": "Median",
+            "Zero_Share": "Zero share",
+        }
+    )
+    t2_comb["Median"] = t2_comb["Median"].apply(lambda v: f"{v:.0f}")
 
     doc = _setup_doc()
     tp = doc.add_paragraph()
-    tr = tp.add_run("Online Supplementary Material: Tables S1–S3")
+    tr = tp.add_run("Online Supplementary Material: Tables S1–S4")
     tr.bold = True
     tr.font.size = Pt(14)
 
-    add_manuscript_table(doc, _format_reg_df(het_fine), "Table S1  Fine-grained 5-way retraction reason and 4-way discipline heterogeneity (Pair × Year FE)")
+    add_manuscript_table(doc, _format_reg_df(het_fine), "Table S1  Fine-grained 5-way retraction reason and 4-way discipline heterogeneity (primary 2,995 sample, Pair × Year FE)")
 
     cov_prose = {
         "post_treated": "Post × Retracted (Base: Honest Error, Bio, Q1, 2012, 2015, Fast)",
@@ -849,7 +921,7 @@ def build_supplementary_joi(data_dir: Path, out_path: Path) -> Path:
     flex_clean = flex_all.rename(columns={"Coefficient": "Covariate", "Estimate": "Beta", "Std. Error": "SE", "Pr(>|t|)": "p-value"})[["Covariate", "Beta", "SE", "p-value"]].copy()
     flex_clean["Covariate"] = flex_clean["Covariate"].map(lambda c: cov_prose.get(c, c))
     flex_clean["p-value"] = flex_clean["p-value"].apply(lambda p: "<0.001" if p < 0.001 else f"{p:.3f}")
-    add_manuscript_table(doc, flex_clean, "Table S2  Full 23-covariate estimates from the saturated mechanism & cohort-age model (N = 40,429)")
+    add_manuscript_table(doc, flex_clean, "Table S2  Full 23-covariate estimates from the saturated mechanism & cohort-age model (combined sample, N = 40,429)")
 
     m5_clean = m5_df.rename(
         columns={
@@ -866,6 +938,7 @@ def build_supplementary_joi(data_dir: Path, out_path: Path) -> Path:
         }
     )
     add_manuscript_table(doc, m5_clean, "Table S3  Comparison of naturally matched (N = 2,995) vs. targeted-bracket recovered (N = 179) pairs")
+    add_manuscript_table(doc, t2_comb, "Table S4  Combined-sample summary statistics (N = 3,174 pairs, 54,892 paper-years)")
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     doc.save(out_path)

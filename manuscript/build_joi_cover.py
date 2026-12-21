@@ -31,15 +31,16 @@ def build_cover_letter_joi(out_path: Path) -> None:
     )
     doc.add_paragraph(
         "Linking Crossref Retraction Watch records to longitudinal OpenAlex citation histories across "
-        "the 2012–2018 publication universe (retracted 2015–2020), our primary outcome-blind random-pool "
-        "match pairs 2,995 retracted articles 1:1 on pre-retraction trajectories (51,738 paper-years), and "
-        "we compare it directly against 179 pairs recovered via 2026 lifetime cited-by-count brackets. "
-        "Under Pair × Year fixed effects PPML, citations fall by 52.6% in the uncontaminated random-pool "
-        "sample (52.8% article–article; 62.1% excluding partial retraction year k = 0) versus 45.1% in the "
-        "lifetime-conditioned subset. We also diagnose a +9.2% staggered-timing placebo artifact in "
-        "calendar-year TWFE that disappears under Retraction Year × Year FE, compute a −60.3% year +5 "
-        "linear pre-trend extrapolation bound, audit 765 citing works (4.6% notices, 9.5% self-citations), "
-        "and break the calendar-year APC identity using exact-month lag within (PubYear × RetYear) cells."
+        "the 2012–2018 publication universe (retracted 2015–2020), all primary analyses evaluate our "
+        "outcome-blind random-pool match of 2,995 retracted articles (51,738 paper-years), alongside a "
+        "sensitivity split of 179 pairs recovered via 2026 lifetime cited-by-count brackets. Under Pair "
+        "× Year fixed effects PPML on the primary sample, citations fall by 52.6% (52.8% article–article; "
+        "62.1% excluding partial retraction year k = 0) versus 45.1% in the lifetime-conditioned subset "
+        "(pooled difference p = 0.113). We also diagnose a +7.8% cross-cohort pooling placebo artifact "
+        "in calendar-year TWFE that disappears under Retraction Year × Year FE, compute a covariance-"
+        "propagated −61.3% year +5 linear pre-trend bound (z = −9.94), perform a post-stratified audit "
+        "of 810 citing works (4.7% notices, 8.8% self-citations), and break the calendar-year APC identity "
+        "using exact-month lag within (PubYear × RetYear) cells (p = 0.127–0.454)."
     )
     doc.add_paragraph(
         "This study fits the Journal of Informetrics' focus on quantitative citation analysis, "

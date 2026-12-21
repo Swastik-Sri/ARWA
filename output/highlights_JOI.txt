@@ -1,5 +1,5 @@
-• Outcome-blind random-pool match (2,995 pairs) finds 52.6% drop (62.1% drop k=0).
-• Lifetime-bracket recovery (179 pairs) attenuates penalty to 45.1% via selection.
-• Linear pre-trend extrapolation still leaves a −60.3% drop at year +5.
-• Within-(PubYear × RetYear) exact-month lag breaks APC (p = 0.082–0.253).
-• Calendar-year TWFE shows +9.2% placebo bias that vanishes under RetYear × Year FE.
+• Outcome-blind random match (2,995 pairs) finds 52.6% drop (62.1% drop k=0).
+• Lifetime recovery (179 pairs) yields 45.1% drop (difference p = 0.113).
+• Delta-method linear pre-trend bound leaves a −61.3% drop at year +5.
+• Exact-month lag inside (Pub×Ret) cells is inconclusive (p = 0.127–0.454).
+• Calendar TWFE yields +7.8% placebo bias removed by RetYear × Year FE.

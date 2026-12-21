@@ -1,3 +1,41 @@
+# Round 5 JOI Revision CHANGELOG
+
+## Deliverables Updated in `final_submission/` & GitHub (`https://github.com/Swastik-Sri/ARWA`)
+- `final_submission/manuscript_JOI.docx` — Primary *Journal of Informetrics* Research Article (3,621 total words; 217-word Abstract; 25/25 verified DOIs in `[1..25]` exact first-appearance order; 7 main tables + 3 figures all shifted onto the 2,995 primary random-pool benchmark).
+- `final_submission/supplementary_JOI.docx` — Online Supplementary Material (`Tables S1–S4`, moving 3,174-pair summary stats to `Table S4`).
+- `final_submission/manuscript_QSS.docx` — Fallback *Quantitative Science Studies* Research Article (3,673 words; APA 7th Author–Date).
+- `final_submission/cover_letter_JOI.docx` — Updated cover letter matching primary 2,995-pair findings.
+- `final_submission/highlights_JOI.txt` — Updated 5 bullets (68–75 chars each, ≤ 85 chars).
+
+## Every Round 5 Referee Issue Resolved
+
+1. **Shifted All Primary Tables & Figures onto the 2,995 Outcome-Blind Random Pool (`src/round5_primary_2995.py`)**
+   - Re-estimated and replaced `Table 2` (`table2_primary_2995.csv`), `Table 3A` (`table3a_decomp_2995.csv`), `Table 3B` (`table3b_robustness_2995.csv`), `Table 4` (`table4_es_full_2995.csv`, `table4_es_bal_2995.csv`), `Table 5` (`table5_lag_2995.csv`), `Table 6` (`table6_placebo_2995.csv`), `Fig. 1` (`figure1_2995.png`), `Fig. 2` (`figure2_2995.png`), and new `Fig. 3` (`figure3_placebo_2995.png`) using the 2,995 uncontaminated random-pool pairs (`51,738` raw PYs; `37,609` Pair × Year FE obs; `2,834` appearing pairs / `2,565` both-surviving pairs).
+   - Moved combined 3,174-pair summary statistics to `Table S4` (`table_s4_summary_3174.csv`) and updated `Table S1` (`table_s1_het_2995.csv`).
+   - Added formal pooled interaction / $z$-test comparing 2,995 random-pool (`−0.746`) vs. 179 recovered pairs (`−0.600`): `β = +0.146, SE = 0.092, z = 1.58, p = 0.113`, and qualified framing accordingly (directionally consistent with conditioning bias + Bio/Clinical compositional skew rather than standalone proof).
+
+2. **Harmonized Framing of Underpowered Within-Cell Exact-Month Lag Tests (`Table 5`, §4.1, §5, §6)**
+   - Explicitly reported Models 6a–6b on the 2,995 primary pool (`+0.047/yr, p = 0.454`; `+0.239 for >24 mo, p = 0.127`; within-cell exact-lag `SD = 4.89` months), stated plainly that both are imprecisely estimated and statistically inconclusive rather than null proof, and documented that Model 6b draws identifying variation strictly inside the `1,086` calendar `lag = 2` pairs.
+
+3. **Covariance-Propagated Delta-Method Pre-Trend Bound (§4)**
+   - Propagated exact variance–covariance uncertainty from `fit._vcov` ($\text{SE} = \sqrt{\text{Var}(\hat{\beta}_{+5}) + 9\,\text{Var}(\hat{\beta}_{-3}) + 6\,\text{Cov}(\hat{\beta}_{+5}, \hat{\beta}_{-3})} = 0.0954$) for the linear pre-trend extrapolation (`−0.0359/yr`), replacing unpropagated `z` with **`z = −9.94` (`−0.949`, `IRR = 0.387`, `−61.3%`, `p < 0.001`)** and clarifying it as a linear extrapolation inspired by Rambachan & Roth (2023) rather than a full $\Delta^{\text{SD}}(M)$ breakdown set.
+
+4. **Theoretical Precision on `Table 6` Placebo Sign-Flip + New `Fig. 3` (§4.2)**
+   - Clarified that matched pairs pair retracted works with never-treated controls (so no classical Goodman–Bacon "already-treated as control" comparisons occur), and traced the `+7.8%` TWFE placebo (`β = +0.075, p = 0.001`) to cross-cohort calendar-year shock pooling inside `k ∈ [−3, −1]`, also reporting `TWFE + PubYear × Year FE` (`−0.031, p = 0.165`) and adding `Fig. 3`.
+
+5. **Direct Verification of *Journal of Informetrics* References (§2)**
+   - Downloaded `arXiv:2102.05358` PDF directly to verify `Abramo, D’Angelo, & Grilli (2021)` (`10.1016/j.joi.2021.101204`) uses a **Negative Binomial panel random-effects model** (not Poisson/PPML).
+   - Replaced unverified `Jiang et al. (2018)` with **`Wang, J., & Hicks, D. (2015)`** (`10.1016/j.joi.2014.12.006`), verified via Crossref and OpenAlex (`fixed-effects Poisson` / `PPML` in *Journal of Informetrics*).
+
+6. **Operationalized & Post-Stratified OpenAlex Audit (`output/audit_per_paper.py`, §3, §5)**
+   - Re-ran the 100-paper stratified audit (`50` fast `lag = 2`, `50` slow `lag >= 3`, seed 42, from the `2,995` random pool) saving per-paper counts (`outputs_v4/citing_audit_per_paper.csv`, `810` citing works in `k ∈ {0, +1}`).
+   - Documented exact notice rules (`type ∈ {'erratum', 'retraction'}` or title substring) and OpenAlex `author.id` overlap rules, and reported **post-stratified population-weighted shares** (`4.7%` notices, cluster bootstrap 95% CI `[2.8%, 7.9%]`; `8.8%` self-citations, `[5.2%, 13.8%]`; unweighted `4.4%` and `9.0%`).
+
+7. **Minor Bookkeeping & Editorial Fixes**
+   - Added `Full p` and `Bal. p` columns to `Table 4`; added clean prose labels and quartile-row separation note (`37,608` vs `37,609`) to `Table 3B`; added `Table 6` both-zero separation footnote (`1,661` dropped rows); removed `"and submission highlights in highlights_JOI.txt"` from `Data availability`; expanded §5 with `Lu et al. (2013)` WoS benchmark comparison and Q1 zero-share/floor compression analysis.
+
+---
+
 # Round 4 JOI Revision CHANGELOG
 
 ## Deliverables Updated in `final_submission/` & GitHub (`https://github.com/Swastik-Sri/ARWA`)

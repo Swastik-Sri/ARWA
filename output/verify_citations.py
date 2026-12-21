@@ -30,4 +30,4 @@ for m in re.finditer(r"\[([0-9,\s–-]+)\]", body):
 print("First-appearance order in body:", first_seen)
 print("Total references in list:", len(refs))
 assert first_seen == list(range(1, len(refs) + 1)), f"Mismatch! {first_seen}"
-print("VERIFIED: Exact 1..15 first-appearance order matches Reference list!")
+print(f"VERIFIED: Exact 1..{len(refs)} first-appearance order matches Reference list!")

@@ -19,11 +19,11 @@ for name, path in (("JOI", "output/manuscript_JOI.docx"), ("QSS", "output/manusc
     )
 
 for lbl, b in (
-    ("TWFE", -0.526280),
-    ("PairxYear", -0.738536),
-    ("Fast lag=2", -1.027532),
-    ("Slow lag>2", -1.027532 + 0.357054),
-    ("k=+5", -1.273414),
+    ("TWFE 1a", -0.538938),
+    ("PairxYear 1d", -0.745721),
+    ("Fast lag=2", -1.012858),
+    ("Slow lag>=3", -0.682114),
+    ("k=+5", -1.282403),
 ):
     irr = math.exp(b)
     pct = (irr - 1.0) * 100.0

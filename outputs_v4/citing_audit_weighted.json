@@ -1,0 +1,39 @@
+{
+  "papers_audited": 100,
+  "n_fast_sample": 50,
+  "n_slow_sample": 50,
+  "pop_fast": 1086,
+  "pop_slow": 1909,
+  "pop_total": 2995,
+  "pop_weight_fast": 0.3626043405676127,
+  "pop_weight_slow": 0.6373956594323873,
+  "total_citing_works_k0_k1": 810,
+  "fast_citing_works": 393,
+  "slow_citing_works": 417,
+  "retraction_notice_cites_unweighted": 36,
+  "retraction_notice_share_unweighted": 0.044444444444444446,
+  "retraction_notice_unw_boot_ci": [
+    0.02710466384150208,
+    0.0723842793968392
+  ],
+  "retraction_notice_share_weighted": 0.04745058882889248,
+  "retraction_notice_weighted_boot_ci": [
+    0.02799076098520004,
+    0.07905559906609669
+  ],
+  "self_cites_unweighted": 73,
+  "self_cite_share_unweighted": 0.09012345679012346,
+  "self_cite_unw_boot_ci": [
+    0.05320116453604924,
+    0.13938595058502107
+  ],
+  "self_cite_share_weighted": 0.08838607483659087,
+  "self_cite_weighted_boot_ci": [
+    0.05195022158012437,
+    0.13826773894838826
+  ],
+  "fast_notice_share": 0.03307888040712468,
+  "slow_notice_share": 0.05515587529976019,
+  "fast_self_share": 0.09669211195928754,
+  "slow_self_share": 0.08393285371702638
+}
