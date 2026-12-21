@@ -1,0 +1,845 @@
+"""
+Build Round 3 referee-proof Research Article deliverables from outputs_v4/:
+  1. output/manuscript_JOI.docx (Main text, Elsevier Numbered [1..24])
+  2. output/manuscript_QSS.docx (Fallback, APA 7th Author-Date)
+  3. output/supplementary_JOI.docx (Online Supplementary Material: Tables S1-S4)
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Dict, List
+
+import numpy as np
+import pandas as pd
+from docx import Document
+from docx.enum.table import WD_TABLE_ALIGNMENT
+from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
+from docx.shared import Inches, Pt, RGBColor
+
+REFS_DB: Dict[str, Dict[str, str]] = {
+    "lu2013": {
+        "apa": "Lu, S. F., Jin, G. Z., Uzzi, B., & Jones, B. (2013). The retraction penalty: Evidence from the Web of Science. Scientific Reports, 3(1), 3146. https://doi.org/10.1038/srep03146",
+        "in_paren": "Lu et al., 2013",
+        "narr": "Lu et al. (2013)",
+        "narr_author": "Lu et al.",
+    },
+    "azoulay2015": {
+        "apa": "Azoulay, P., Furman, J. L., Krieger, J. L., & Murray, F. E. (2015). Retractions. The Review of Economics and Statistics, 97(5), 1118–1136. https://doi.org/10.1162/REST_a_00469",
+        "in_paren": "Azoulay et al., 2015",
+        "narr": "Azoulay et al. (2015)",
+        "narr_author": "Azoulay et al.",
+    },
+    "azoulay2017": {
+        "apa": "Azoulay, P., Bonatti, A., & Krieger, J. L. (2017). The career effects of scandal: Evidence from scientific retractions. Research Policy, 46(9), 1552–1569. https://doi.org/10.1016/j.respol.2017.07.003",
+        "in_paren": "Azoulay et al., 2017",
+        "narr": "Azoulay et al. (2017)",
+        "narr_author": "Azoulay et al.",
+    },
+    "barilan2017": {
+        "apa": "Bar-Ilan, J., & Halevi, G. (2017). Post retraction citations in context: A case study. Scientometrics, 113(1), 547–565. https://doi.org/10.1007/s11192-017-2242-0",
+        "in_paren": "Bar-Ilan & Halevi, 2017",
+        "narr": "Bar-Ilan and Halevi (2017)",
+        "narr_author": "Bar-Ilan and Halevi",
+    },
+    "barilan2018": {
+        "apa": "Bar-Ilan, J., & Halevi, G. (2018). Temporal characteristics of retracted articles. Scientometrics, 116(3), 1771–1783. https://doi.org/10.1007/s11192-018-2802-y",
+        "in_paren": "Bar-Ilan & Halevi, 2018",
+        "narr": "Bar-Ilan and Halevi (2018)",
+        "narr_author": "Bar-Ilan and Halevi",
+    },
+    "silva2006": {
+        "apa": "Santos Silva, J. M. C., & Tenreyro, S. (2006). The log of gravity. The Review of Economics and Statistics, 88(4), 641–658. https://doi.org/10.1162/rest.88.4.641",
+        "in_paren": "Santos Silva & Tenreyro, 2006",
+        "narr": "Santos Silva and Tenreyro (2006)",
+        "narr_author": "Santos Silva and Tenreyro",
+    },
+    "furman2012": {
+        "apa": "Furman, J. L., Jensen, K., & Murray, F. (2012). Governing knowledge in the scientific community: Exploring the role of retractions in biomedicine. Research Policy, 41(2), 276–290. https://doi.org/10.1016/j.respol.2011.11.001",
+        "in_paren": "Furman et al., 2012",
+        "narr": "Furman et al. (2012)",
+        "narr_author": "Furman et al.",
+    },
+    "goodman2021": {
+        "apa": "Goodman-Bacon, A. (2021). Difference-in-differences with variation in treatment timing. Journal of Econometrics, 225(2), 254–277. https://doi.org/10.1016/j.jeconom.2021.03.014",
+        "in_paren": "Goodman-Bacon, 2021",
+        "narr": "Goodman-Bacon (2021)",
+        "narr_author": "Goodman-Bacon",
+    },
+    "dechaisemartin2020": {
+        "apa": "de Chaisemartin, C., & D’Haultfœuille, X. (2020). Two-way fixed effects estimators with heterogeneous treatment effects. American Economic Review, 110(9), 2964–2996. https://doi.org/10.1257/aer.20181169",
+        "in_paren": "de Chaisemartin & D’Haultfœuille, 2020",
+        "narr": "de Chaisemartin and D’Haultfœuille (2020)",
+        "narr_author": "de Chaisemartin and D’Haultfœuille",
+    },
+    "roth2023": {
+        "apa": "Roth, J., Sant’Anna, P. H. C., Bilinski, A., & Poe, J. (2023). What’s trending in difference-in-differences? A synthesis of the recent econometrics literature. Journal of Econometrics, 235(2), 2218–2244. https://doi.org/10.1016/j.jeconom.2023.03.008",
+        "in_paren": "Roth et al., 2023",
+        "narr": "Roth et al. (2023)",
+        "narr_author": "Roth et al.",
+    },
+    "wing2024": {
+        "apa": "Wing, C., Yozwiak, M., Hollingsworth, A. J., & Freedman, S. M. (2024). Designing difference-in-difference studies with staggered treatment adoption: Key concepts and practical guidelines. Annual Review of Public Health, 45(1), 485–505. https://doi.org/10.1146/annurev-publhealth-061022-050825",
+        "in_paren": "Wing et al., 2024",
+        "narr": "Wing et al. (2024)",
+        "narr_author": "Wing et al.",
+    },
+    "priem2022": {
+        "apa": "Priem, J., Piwowar, H., & Orr, R. (2022). OpenAlex: A fully-open index of scholarly works, authors, venues, institutions, and concepts. arXiv preprint. https://doi.org/10.48550/arxiv.2205.01833",
+        "in_paren": "Priem et al., 2022",
+        "narr": "Priem et al. (2022)",
+        "narr_author": "Priem et al.",
+    },
+    "jiang2018": {
+        "apa": "Jiang, L., Zhu, N., Yang, Z., Shen, X., & Jun, M. (2018). The relationships between distance factors and international collaborative research outcomes: A bibliometric examination. Journal of Informetrics, 12(3), 618–630. https://doi.org/10.1016/j.joi.2018.04.004",
+        "in_paren": "Jiang et al., 2018",
+        "narr": "Jiang et al. (2018)",
+        "narr_author": "Jiang et al.",
+    },
+    "abramo2021": {
+        "apa": "Abramo, G., D’Angelo, C. A., & Grilli, L. (2021). The effects of citation-based research evaluation schemes on self-citation behavior. Journal of Informetrics, 15(4), 101204. https://doi.org/10.1016/j.joi.2021.101204",
+        "in_paren": "Abramo et al., 2021",
+        "narr": "Abramo et al. (2021)",
+        "narr_author": "Abramo et al.",
+    },
+    "hamilton2019": {
+        "apa": "Hamilton, D. G. (2019). Continued citation of retracted radiation oncology literature—do we have a problem? International Journal of Radiation Oncology, Biology, Physics, 103(5), 1036–1042. https://doi.org/10.1016/j.ijrobp.2018.11.014",
+        "in_paren": "Hamilton, 2019",
+        "narr": "Hamilton (2019)",
+        "narr_author": "Hamilton",
+    },
+    "hsiao2021": {
+        "apa": "Hsiao, T.-K., & Schneider, J. (2021). Continued use of retracted papers: Temporal trends in citations and (lack of) awareness of retractions shown in citation contexts in biomedicine. Quantitative Science Studies, 2(4), 1144–1169. https://doi.org/10.1162/qss_a_00155",
+        "in_paren": "Hsiao & Schneider, 2021",
+        "narr": "Hsiao and Schneider (2021)",
+        "narr_author": "Hsiao and Schneider",
+    },
+    "steen2011": {
+        "apa": "Steen, R. G. (2011). Retractions in the scientific literature: Is the incidence of research fraud increasing? Journal of Medical Ethics, 37(4), 249–253. https://doi.org/10.1136/jme.2010.040923",
+        "in_paren": "Steen, 2011",
+        "narr": "Steen (2011)",
+        "narr_author": "Steen",
+    },
+    "fang2012": {
+        "apa": "Fang, F. C., Steen, R. G., & Casadevall, A. (2012). Misconduct accounts for the majority of retracted scientific publications. Proceedings of the National Academy of Sciences, 109(42), 17028–17033. https://doi.org/10.1073/pnas.1212247109",
+        "in_paren": "Fang et al., 2012",
+        "narr": "Fang et al. (2012)",
+        "narr_author": "Fang et al.",
+    },
+    "cabanac2021": {
+        "apa": "Cabanac, G., & Labbé, C. (2021). Prevalence of nonsensical algorithmically generated papers in the scientific literature. Journal of the Association for Information Science and Technology, 72(12), 1461–1476. https://doi.org/10.1002/asi.24495",
+        "in_paren": "Cabanac & Labbé, 2021",
+        "narr": "Cabanac and Labbé (2021)",
+        "narr_author": "Cabanac and Labbé",
+    },
+    "else2021": {
+        "apa": "Else, H., & Van Noorden, R. (2021). The fight against fake-paper factories that churn out sham science. Nature, 591(7851), 516–519. https://doi.org/10.1038/d41586-021-00733-5",
+        "in_paren": "Else & Van Noorden, 2021",
+        "narr": "Else and Van Noorden (2021)",
+        "narr_author": "Else and Van Noorden",
+    },
+    "ortega2024": {
+        "apa": "Ortega, J. L., & Delgado-Quirós, L. (2024). The indexation of retracted literature in seven principal scholarly databases: A coverage comparison of Dimensions, OpenAlex, PubMed, Scilit, Scopus, The Lens and Web of Science. Scientometrics, 129(7), 3769–3785. https://doi.org/10.1007/s11192-024-05034-y",
+        "in_paren": "Ortega & Delgado-Quirós, 2024",
+        "narr": "Ortega and Delgado-Quirós (2024)",
+        "narr_author": "Ortega and Delgado-Quirós",
+    },
+    "culbert2025": {
+        "apa": "Culbert, J. H., Hobert, A., Jahn, N., Haupka, N., Schmidt, M., Donner, P., & Mayr, P. (2025). Reference coverage analysis of OpenAlex compared to Web of Science and Scopus. Scientometrics, 130(4), 2475–2492. https://doi.org/10.1007/s11192-025-05293-3",
+        "in_paren": "Culbert et al., 2025",
+        "narr": "Culbert et al. (2025)",
+        "narr_author": "Culbert et al.",
+    },
+    "correia2020": {
+        "apa": "Correia, S., Guimarães, P., & Zylkin, T. (2020). Fast Poisson estimation with high-dimensional fixed effects. The Stata Journal, 20(1), 95–115. https://doi.org/10.1177/1536867x20909691",
+        "in_paren": "Correia et al., 2020",
+        "narr": "Correia et al. (2020)",
+        "narr_author": "Correia et al.",
+    },
+    "abadie2022": {
+        "apa": "Abadie, A., & Spiess, J. (2022). Robust post-matching inference. Journal of the American Statistical Association, 117(538), 983–995. https://doi.org/10.1080/01621459.2020.1840383",
+        "in_paren": "Abadie & Spiess, 2022",
+        "narr": "Abadie and Spiess (2022)",
+        "narr_author": "Abadie and Spiess",
+    },
+}
+
+
+def _format_num_list(nums: List[int]) -> str:
+    nums = sorted(set(nums))
+    parts: List[str] = []
+    start = prev = nums[0]
+    for n in nums[1:] + [None]:
+        if n == prev + 1:
+            prev = n
+            continue
+        if prev - start >= 2:
+            parts.append(f"{start}–{prev}")
+        elif prev == start + 1:
+            parts.append(f"{start}, {prev}")
+        else:
+            parts.append(str(start))
+        if n is not None:
+            start = prev = n
+    return "[" + ", ".join(parts) + "]"
+
+
+class CitationTracker:
+    def __init__(self, numbered: bool) -> None:
+        self.numbered = numbered
+        self.order: List[str] = []
+        self.key_to_num: Dict[str, int] = {}
+
+    def _register(self, key: str) -> int:
+        if key not in self.key_to_num:
+            self.order.append(key)
+            self.key_to_num[key] = len(self.order)
+        return self.key_to_num[key]
+
+    def paren(self, *keys: str) -> str:
+        nums = [self._register(k) for k in keys]
+        if self.numbered:
+            return _format_num_list(nums)
+        return "(" + "; ".join(REFS_DB[k]["in_paren"] for k in keys) + ")"
+
+    def narr(self, key: str) -> str:
+        num = self._register(key)
+        if self.numbered:
+            return f"{REFS_DB[key]['narr_author']} [{num}]"
+        return REFS_DB[key]["narr"]
+
+    def semi_ref(self, key: str) -> str:
+        num = self._register(key)
+        if self.numbered:
+            return f"[{num}]"
+        return REFS_DB[key]["in_paren"]
+
+    def render_references(self) -> List[str]:
+        if self.numbered:
+            return [f"[{i + 1}] {REFS_DB[k]['apa']}" for i, k in enumerate(self.order)]
+        keys_alpha = sorted(REFS_DB.keys(), key=lambda k: REFS_DB[k]["apa"])
+        return [REFS_DB[k]["apa"] for k in keys_alpha]
+
+
+def _set_cell_border(cell, **kwargs) -> None:
+    tcPr = cell._tc.get_or_add_tcPr()
+    tcBorders = tcPr.first_child_found_in("w:tcBorders")
+    if tcBorders is None:
+        tcBorders = OxmlElement("w:tcBorders")
+        tcPr.append(tcBorders)
+    for edge in ("top", "left", "bottom", "right"):
+        edge_data = kwargs.get(edge)
+        if edge_data:
+            tag = f"w:{edge}"
+            element = tcBorders.find(qn(tag))
+            if element is None:
+                element = OxmlElement(tag)
+                tcBorders.append(element)
+            for key in ("val", "sz", "space", "color"):
+                if key in edge_data:
+                    element.set(qn(f"w:{key}"), str(edge_data[key]))
+
+
+def add_manuscript_table(doc: Document, df: pd.DataFrame, caption: str) -> None:
+    p_cap = doc.add_paragraph()
+    p_cap.paragraph_format.space_before = Pt(12)
+    p_cap.paragraph_format.space_after = Pt(4)
+    p_cap.paragraph_format.line_spacing = 1.15
+    run_cap = p_cap.add_run(caption)
+    run_cap.bold = True
+    run_cap.font.name = "Times New Roman"
+    run_cap.font.size = Pt(10.5)
+
+    table = doc.add_table(rows=1 + len(df), cols=len(df.columns))
+    table.alignment = WD_TABLE_ALIGNMENT.CENTER
+
+    no_border = {"val": "none", "sz": "0", "space": "0", "color": "auto"}
+    top_rule = {"val": "single", "sz": "12", "space": "0", "color": "000000"}
+    mid_rule = {"val": "single", "sz": "6", "space": "0", "color": "000000"}
+    bot_rule = {"val": "single", "sz": "12", "space": "0", "color": "000000"}
+
+    hdr_cells = table.rows[0].cells
+    for j, col in enumerate(df.columns):
+        cell = hdr_cells[j]
+        _set_cell_border(cell, top=top_rule, bottom=mid_rule, left=no_border, right=no_border)
+        p = cell.paragraphs[0]
+        p.paragraph_format.space_before = Pt(3)
+        p.paragraph_format.space_after = Pt(3)
+        p.paragraph_format.line_spacing = 1.0
+        r = p.add_run(str(col))
+        r.bold = True
+        r.font.name = "Times New Roman"
+        r.font.size = Pt(9.0)
+
+    n_rows = len(df)
+    for i, row in df.iterrows():
+        cells = table.rows[i + 1].cells
+        is_last = i == n_rows - 1
+        for j, val in enumerate(row):
+            cell = cells[j]
+            _set_cell_border(
+                cell,
+                top=no_border,
+                bottom=bot_rule if is_last else no_border,
+                left=no_border,
+                right=no_border,
+            )
+            p = cell.paragraphs[0]
+            p.paragraph_format.space_before = Pt(2)
+            p.paragraph_format.space_after = Pt(2)
+            p.paragraph_format.line_spacing = 1.0
+            if isinstance(val, float):
+                txt = f"{val:.3f}" if pd.notna(val) else "—"
+                p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+            elif isinstance(val, int):
+                txt = f"{val:,}"
+                p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+            else:
+                txt = str(val)
+                p.alignment = WD_ALIGN_PARAGRAPH.LEFT
+            r = p.add_run(txt)
+            r.font.name = "Times New Roman"
+            r.font.size = Pt(9.0)
+
+    spacer = doc.add_paragraph()
+    spacer.paragraph_format.space_before = Pt(0)
+    spacer.paragraph_format.space_after = Pt(6)
+
+
+def add_heading_black(doc: Document, text: str, level: int = 1) -> None:
+    p = doc.add_paragraph()
+    p.paragraph_format.space_before = Pt(14 if level == 1 else 10)
+    p.paragraph_format.space_after = Pt(4)
+    p.paragraph_format.line_spacing = 1.5
+    p.paragraph_format.keep_with_next = True
+    r = p.add_run(text)
+    r.bold = True
+    r.font.name = "Times New Roman"
+    r.font.size = Pt(12)
+    r.font.color.rgb = RGBColor(0, 0, 0)
+
+
+def _format_reg_df(df: pd.DataFrame) -> pd.DataFrame:
+    prose_map = {
+        "Reason Int: pt_r_Fabrication": "Reason Int: Fabrication / Manipulation",
+        "Reason Int: pt_r_Other": "Reason Int: Other / Unspecified",
+        "Reason Int: pt_r_Paper_Mill": "Reason Int: Paper Mill / Peer Review",
+        "Reason Int: pt_r_Plagiarism": "Reason Int: Plagiarism / Duplication",
+        "Subject Int: pt_s_Clinical": "Subject Int: Clinical / Health",
+        "Subject Int: pt_s_Physical": "Subject Int: Physical / Eng / CS",
+        "Subject Int: pt_s_Social": "Subject Int: Social / Humanities",
+        "Discrete Lag Int: pt_lag_3": "Discrete Lag Int: lag = 3 yrs",
+        "Discrete Lag Int: pt_lag_4": "Discrete Lag Int: lag = 4 yrs",
+        "Discrete Lag Int: pt_lag_5": "Discrete Lag Int: lag = 5 yrs",
+        "Discrete Lag Int: pt_lag_6": "Discrete Lag Int: lag ≥ 6 yrs",
+        "1b. TWFE (Identical Pair x Year sample)": "1b. TWFE (Identical Pair × Year sample)",
+        "1c. Journal x Year FE": "1c. Journal × Year FE",
+        "1d. Pair x Year FE": "1d. Pair × Year FE",
+    }
+    rows = []
+    for _, r in df.iterrows():
+        raw_m = str(r["Model"])
+        is_int = "Int:" in raw_m or "(Slow)" in raw_m
+        rows.append(
+            {
+                "Model / Specification": prose_map.get(raw_m, raw_m.replace(" x ", " × ")),
+                "Beta (SE)": f"{r['Beta']:.3f} ({r['SE']:.3f})",
+                "p-value": "<0.001" if r["p_value"] < 0.001 else f"{r['p_value']:.3f}",
+                "IRR [95% CI]": f"{r['IRR']:.3f} [{r['IRR_CI_Low']:.3f}, {r['IRR_CI_High']:.3f}]",
+                "% change": "—" if is_int else f"{r['Pct_Change']:.1f}%",
+                "N obs": int(r["N_Obs"]),
+            }
+        )
+    return pd.DataFrame(rows)
+
+
+def _setup_doc() -> Document:
+    doc = Document()
+    for sec in doc.sections:
+        sec.top_margin = Inches(1.0)
+        sec.bottom_margin = Inches(1.0)
+        sec.left_margin = Inches(1.0)
+        sec.right_margin = Inches(1.0)
+    normal = doc.styles["Normal"]
+    normal.font.name = "Times New Roman"
+    normal.font.size = Pt(12)
+    normal.font.color.rgb = RGBColor(0, 0, 0)
+    normal.paragraph_format.line_spacing = 1.5
+    normal.paragraph_format.space_after = Pt(6)
+    return doc
+
+
+def build_research_article(target: str, data_dir: Path, out_path: Path) -> Path:
+    t1_raw = pd.read_csv(data_dir / "table1_v4.csv")
+    decomp = pd.read_csv(data_dir / "table_decomp_v4.csv")
+    lag_rob = pd.read_csv(data_dir / "table_lag_robust_v4.csv")
+    m3_df = pd.read_csv(data_dir / "table_m3_twfe_diagnosis.csv")
+    m4_df = pd.read_csv(data_dir / "table_m4_sequential_vif.csv")
+    es_full = pd.read_csv(data_dir / "table3_full_v4.csv")
+    es_bal = pd.read_csv(data_dir / "table3_balanced_v4.csv")
+
+    # Table 1a: Sample Attrition & Estimation Bookkeeping (Minor 1)
+    attrition_df = pd.DataFrame(
+        [
+            {"Stage / Specification": "Initial 2012–2018 / 2015–2020 Retraction Watch DOIs", "Pairs / Units": "7,214 DOIs", "Observations": "—", "Exclusion / Drop Reason": "Full cohort before lag filter"},
+            {"Stage / Specification": "Eligible universe (calendar lag ≥ 2 yrs)", "Pairs / Units": "3,346 DOIs", "Observations": "—", "Exclusion / Drop Reason": "2,018 lag ≤ 0; 1,850 lag = 1"},
+            {"Stage / Specification": "Matched panel (random + bracket recovery)", "Pairs / Units": "3,174 pairs", "Observations": "54,892", "Exclusion / Drop Reason": "42 no OA; 1 no source; 129 caliper"},
+            {"Stage / Specification": "Model 1a: TWFE PPML (paper + year FE)", "Pairs / Units": "3,012 pairs", "Observations": "49,757", "Exclusion / Drop Reason": "5,135 all-zero paper FE rows"},
+            {"Stage / Specification": "Model 1c: Journal × Year FE PPML", "Pairs / Units": "2,906 pairs", "Observations": "44,786", "Exclusion / Drop Reason": "10,106 all-zero FE rows"},
+            {"Stage / Specification": "Model 1d: Pair × Year FE PPML (primary)", "Pairs / Units": "2,740 pairs", "Observations": "40,429", "Exclusion / Drop Reason": "14,463 both-zero pair-year/paper rows"},
+            {"Stage / Specification": "Sensitivity: Top-1% citation trim (Pair × Year FE)", "Pairs / Units": "2,708 pairs", "Observations": "39,855", "Exclusion / Drop Reason": "Top 1% pre-cited pairs excluded"},
+        ]
+    )
+
+    t1 = t1_raw.rename(
+        columns={
+            "Group": "Group",
+            "Period": "Period",
+            "N_Papers": "N papers",
+            "N_Paper_Years": "N paper-years",
+            "Mean_Citations": "Mean",
+            "SD_Citations": "SD",
+            "Median_Citations": "Median",
+            "Zero_Share": "Zero share",
+        }
+    ).copy()
+    t1["Median"] = t1["Median"].apply(lambda v: f"{v:.0f}")
+
+    es_rows = []
+    for rf, rb in zip(es_full.itertuples(), es_bal.itertuples()):
+        k = int(rf.rel_time)
+        if k == -1:
+            es_rows.append({"k": k, "Full Beta (SE)": "0.000 (—)", "Full IRR": "1.000", "Bal. Beta (SE)": "0.000 (—)", "Bal. IRR": "1.000"})
+        else:
+            es_rows.append(
+                {
+                    "k": k,
+                    "Full Beta (SE)": f"{rf.Beta:.3f} ({rf.SE:.3f})",
+                    "Full IRR": f"{rf.IRR:.3f}",
+                    "Bal. Beta (SE)": f"{rb.Beta:.3f} ({rb.SE:.3f})",
+                    "Bal. IRR": f"{rb.IRR:.3f}",
+                }
+            )
+    t4_es = pd.DataFrame(es_rows)
+
+    # Format M4 sequential table cleanly
+    m4_clean = pd.DataFrame(
+        [
+            {
+                "Specification": r["Specification"].replace(" x ", " × "),
+                "Base Beta (SE)": f"{r['Base_Beta']:.3f} ({r['Base_SE']:.3f})",
+                "Slow Lag Beta (SE)": f"{r['Slow_Beta']:.3f} ({r['Slow_SE']:.3f})",
+                "Slow p": f"{r['Slow_p']:.3f}",
+                "VIF (Slow)": f"{r['VIF_Slow']:.2f}",
+                "Cond. #": f"{r['Cond_Num']:.2f}",
+                "N obs": int(r["N_Obs"]),
+            }
+            for _, r in m4_df.iterrows()
+        ]
+    )
+
+    # Format M3 placebo diagnosis table cleanly
+    m3_clean = pd.DataFrame(
+        [
+            {
+                "Placebo Specification (lag ≥ 3, k ∈ [−3, −1])": r["Specification"].replace(" x ", " × ").replace("PubxRet", "Pub×Ret"),
+                "Beta (SE)": f"{r['Beta']:.3f} ({r['SE']:.3f})",
+                "p-value": "<0.001" if r["p_value"] < 0.001 else f"{r['p_value']:.3f}",
+                "% change": f"{r['Pct_Change']:.1f}%",
+                "N obs": int(r["N_Obs"]),
+            }
+            for _, r in m3_df.iterrows()
+        ]
+    )
+
+    is_numbered = target == "JOI"
+    ct = CitationTracker(numbered=is_numbered)
+    doc = _setup_doc()
+
+    # Title (M1: walked back from "causal" to "citation response to formal retraction")
+    title_p = doc.add_paragraph()
+    title_p.paragraph_format.line_spacing = 1.5
+    t_run = title_p.add_run(
+        "Citation responses to formal retraction and cohort-age confounding in OpenAlex: "
+        "A high-dimensional PPML event-study analysis"
+    )
+    t_run.bold = True
+    t_run.font.name = "Times New Roman"
+    t_run.font.size = Pt(14)
+
+    auth_p = doc.add_paragraph()
+    auth_p.paragraph_format.line_spacing = 1.5
+    auth_p.add_run(
+        "Swastik Srivastava\n"
+        "Department of Electrical Engineering, Dayalbagh Educational Institute, Agra, India\n"
+        "Corresponding author: srivastavaswastik90@gmail.com | ORCID: https://orcid.org/0009-0005-8832-0280"
+    )
+
+    # Abstract (M1, M2, M6 fixed; <= 250 words)
+    add_heading_black(doc, "Abstract", level=1)
+    abstract_text = (
+        "Measuring how citation trajectories respond to formal retraction notices is complicated by "
+        "zero-inflated citation counts, skewed citation tails, and staggered retraction timing. Linking "
+        "Crossref Retraction Watch records (December 8, 2026 snapshot) to OpenAlex across the 2012–2018 "
+        "publication universe (retracted 2015–2020; N = 3,346 eligible with lag ≥ 2 years), we combine "
+        "random within-cell control sampling with targeted cited-by-count recovery to match 3,174 retracted "
+        "articles (94.9% coverage) 1:1 on pre-retraction citation trajectories (window SMD = 0.045; 54,892 "
+        "paper-years). Using Pair × Year fixed effects Poisson Pseudo-Maximum Likelihood (PPML) models, "
+        "we estimate a 51.6% post-retraction citation drop (β = −0.725, SE = 0.033, p < 0.001; IRR = 0.484), "
+        "deepening to 70.9% by year +5. This drop holds across citation quartiles Q2–Q4 (−46.6% to −52.8%) "
+        "and top-1% trimming (−51.1%), whereas bottom-quartile Q1 papers show a smaller −23.6% decline due "
+        "to floor compression near zero citations. Pre-retraction event-study leads show mild drift in the "
+        "balanced lag ≥ 3 panel (Wald p = 0.068) and a small negative Pair × Year placebo (β = −0.046, "
+        "p = 0.042), while calendar-year TWFE produces a spurious +9.2% positive placebo (p < 0.001) driven "
+        "by staggered cohort pooling. Finally, sequential controls show apparent retraction-lag gaps attenuate "
+        "(p = 0.139–0.268; VIF = 2.16–2.23) once publication-year and retraction-year fixed effects are added. "
+        "An audit of 765 citing works finds 4.6% retraction-notice and 9.5% self-citations."
+    )
+    assert len(abstract_text.split()) <= 250, f"Abstract too long: {len(abstract_text.split())}"
+    doc.add_paragraph(abstract_text)
+
+    kw = doc.add_paragraph()
+    kw_r = kw.add_run("Keywords:")
+    kw_r.bold = True
+    kw.add_run(" Retractions; Citation analysis; PPML; Event study; Staggered difference-in-differences; OpenAlex")
+
+    # 1. Introduction
+    add_heading_black(doc, "1. Introduction", level=1)
+    doc.add_paragraph(
+        f"Formal retraction is the primary mechanism for flagging unreliable findings in the scientific record "
+        f"{ct.paren('lu2013', 'azoulay2015', 'barilan2017')}. Measuring the citation response to retraction "
+        f"notices—distinct from the causal effect of underlying misconduct itself—faces four methodological "
+        f"challenges: annual citation counts are non-negative integers with heavy zero mass, biasing log-linear "
+        f"OLS under heteroskedasticity {ct.paren('silva2006')}; retracted papers differ systematically from "
+        f"typical publications in venue prestige and pre-retraction visibility {ct.paren('azoulay2015', 'furman2012')}; "
+        f"right-skewed citation distributions cause small random control pools to drop high-impact matches; and "
+        f"staggered retraction dates induce cross-cohort timing bias in standard two-way fixed effects (TWFE) "
+        f"regressions {ct.paren('goodman2021', 'dechaisemartin2020', 'roth2023', 'wing2024')}."
+    )
+    add_heading_black(doc, "1.1 Contribution", level=2)
+    doc.add_paragraph(
+        f"Relative to foundational studies by {ct.narr('lu2013')}, {ct.narr('azoulay2015')}, "
+        f"{ct.narr('azoulay2017')}, and {ct.narr('barilan2017')}, this article makes three contributions. First, "
+        f"we provide a fully reproducible, open-data benchmark linking Crossref Retraction Watch to OpenAlex "
+        f"{ct.paren('priem2022')} covering 94.9% of the eligible universe via targeted range recovery. Second, "
+        f"we decompose the specification gap between TWFE and Pair × Year FE PPML and demonstrate empirically "
+        f"how staggered cohort pooling induces a positive sign-flip (+9.2%) in a TWFE placebo test. Third, "
+        f"through sequential controls and collinearity diagnostics, we show that apparent retraction-lag "
+        f"differences in citation penalties are largely confounded by article age and cohort timing rather than "
+        f"representing an independent effect of editorial speed."
+    )
+
+    # 2. Related work (Minor 6: includes JoI PPML applications)
+    add_heading_black(doc, "2. Related work", level=1)
+    doc.add_paragraph(
+        f"Prior studies document substantial post-retraction citation drops alongside persistent unaware or "
+        f"positive citations {ct.paren('lu2013', 'azoulay2015', 'barilan2017', 'barilan2018')}. "
+        f"{ct.narr('lu2013')} reported 60–70% citation declines in Web of Science, while {ct.narr('azoulay2015')} "
+        f"and {ct.narr('azoulay2017')} identified reputational spillovers across collaborators and authors' prior "
+        f"works. Content-based audits by {ct.narr('barilan2017')}, {ct.narr('hamilton2019')}, and "
+        f"{ct.narr('hsiao2021')} showed that citing authors frequently remain unaware of retraction status. "
+        f"Subsequent Retraction Watch analyses documented misconduct trends {ct.paren('steen2011', 'fang2012')} "
+        f"and paper-mill retractions {ct.paren('cabanac2021', 'else2021')}, while recent audits evaluated "
+        f"OpenAlex's coverage of retracted works and references against Web of Science and Scopus "
+        f"{ct.paren('ortega2024', 'culbert2025')}. Within the informetrics literature, Poisson and PPML "
+        f"count-data regressions have been applied to international collaboration outcomes {ct.paren('jiang2018')} "
+        f"and citation-based self-citation incentives {ct.paren('abramo2021')}, building on "
+        f"{ct.narr('silva2006')} and {ct.narr('correia2020')}, while {ct.narr('abadie2022')} formalized "
+        f"pair-clustered inference after matching without replacement."
+    )
+
+    # 3. Data and methods (M1, Minor 1, Minor 3, Minor 4)
+    add_heading_black(doc, "3. Data and methods", level=1)
+    doc.add_paragraph(
+        f"We link the Crossref Retraction Watch snapshot (December 8, 2026) to OpenAlex counts_by_year histories "
+        f"{ct.paren('priem2022')}. Filtering to 2012–2018 research articles retracted in 2015–2020 yields 7,214 "
+        f"unique DOIs: 2,018 with calendar lag ≤ 0 years, 1,850 with lag = 1 year, and 3,346 with lag ≥ 2 years "
+        f"(guaranteeing at least two pre-retraction years and five post-retraction years through 2025). Direct "
+        f"inspection of 2012–2015 works confirms zero left-truncation in OpenAlex counts_by_year. Within each "
+        f"(journal, publication year) cell, we randomly sample up to 25 non-retracted type:article works and "
+        f"execute 314 targeted cited_by_count bracket queries ([0.4×C, 1.6×C + 5]) for initially unmatched "
+        f"papers. Matching 1:1 without replacement on year-by-year L1 trajectory distance within caliper "
+        f"max(3, 0.5 × pre-retraction citations in k ∈ [−3, −1]) yields 3,174 matched pairs (54,892 paper-years; "
+        f"Table 1). Excluded OpenAlex works (129 caliper failures) are high-citation outliers."
+    )
+    doc.add_paragraph(
+        f"Pre-retraction central tendencies are balanced in the matching window (k ∈ [−3, −1]: treated mean = "
+        f"10.35, SD = 36.84, median = 4, IQR = 10 vs. control mean = 8.95, SD = 24.47, median = 4, IQR = 9; "
+        f"SMD = 0.045; cumulative mean = 13.33 vs. 11.33, SMD = 0.044), though variance ratios (2.27 window; "
+        f"2.20 cumulative) reflect right-tail skew. Supplementary Table S3 compares the 179 targeted-bracket "
+        f"recovered pairs (higher mean pre-citations 27.27 vs. 9.34, 85.5% Bio/Clinical, 81.0% slow lag, lower "
+        f"VR = 1.89) against the 2,995 naturally matched pairs. To audit OpenAlex counts_by_year contamination, "
+        f"we drew a stratified random sample of 100 matched retracted papers (stratified equally across fast "
+        f"lag = 2 [n = 50] and slow lag > 2 [n = 50]) and inspected all 765 citing works in k ∈ {{0, +1}}: "
+        f"retraction/erratum notices account for 4.6% (35/765; 95% Wilson CI [3.3%, 6.3%]) and author "
+        f"self-citations account for 9.5% (73/765; 95% Wilson CI [7.7%, 11.8%])."
+    )
+    doc.add_paragraph(
+        f"Crucially, this design identifies the citation response to the formal retraction event conditional on "
+        f"a paper being selected for retraction—not the causal effect of underlying misconduct or error itself, "
+        f"since pre-retraction scrutiny and editorial delays are endogenous to paper visibility. We estimate "
+        f"PPML regressions in Python 3.11 (pyfixest fepois; {ct.semi_ref('correia2020')}) clustering SEs at the "
+        f"matched-pair level {ct.paren('abadie2022')}:"
+    )
+    eq = doc.add_paragraph()
+    eq.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    eq.add_run("E[Y_it | α_i, δ_{p(i),t}, D_i] = exp( α_i + δ_{p(i),t} + Σ_{k ∈ {−3,−2,0,1,2,3,4,5}} β_k · 1[t − R_{p(i)} = k] · D_i )")
+    doc.add_paragraph(
+        "where i indexes individual papers (so α_i is a paper-level fixed effect absorbing time-invariant "
+        "differences between the treated and control paper within pair p(i), NOT a pair fixed effect), δ_{p(i),t} "
+        "absorbs pair-by-year shocks common to both members of pair p(i), R_{p(i)} is the pair's retraction "
+        "year, and k = −1 is omitted. Both α_i and δ_{p(i),t} are therefore non-redundant and jointly identified."
+    )
+
+    # 4. Results
+    add_heading_black(doc, "4. Results", level=1)
+    doc.add_paragraph(
+        f"Table 1 traces sample attrition from 7,214 Retraction Watch DOIs down to each estimation sample, and "
+        f"Table 2 reports pre- and post-retraction citation distributions (treated annual mean 3.911 → 2.403 vs. "
+        f"control 3.381 → 4.400). Table 3 decomposes the 10.5-point gap between TWFE (−41.1%, N = 49,757) and "
+        f"Pair × Year FE (−51.6%, N = 40,429 across 2,740 surviving pairs). Estimating TWFE on the exact same "
+        f"non-separated Pair × Year subset (Model 1b, N = 40,429) yields −41.7%, showing separation accounts for "
+        f"only 0.6 percentage points; Journal × Year FE explains 5.7 points (−47.4%), and within-pair "
+        f"trajectory shocks explain 4.2 points. Top-1% outlier trimming leaves the penalty virtually unchanged "
+        f"(−51.1%, Table S4), while quartile stratification reveals a distinct floor-compression exception in "
+        f"bottom-quartile Q1 papers (−23.6%) versus uniform −46.6% to −52.8% drops across Q2–Q4 (Table S4). "
+        f"Disaggregated 5-way retraction reason and 4-way discipline interactions are all non-significant (Table S1)."
+    )
+
+    add_manuscript_table(doc, attrition_df, "Table 1  Sample attrition and estimation-sample bookkeeping")
+    add_manuscript_table(doc, t1, "Table 2  Summary statistics: retracted vs. matched control papers (3,174 pairs)")
+    add_manuscript_table(doc, _format_reg_df(decomp), "Table 3  PPML specification decomposition across fixed-effects structures")
+
+    doc.add_paragraph(
+        f"Fig. 1 and Table 4 report Pair × Year FE event-study estimates. In the full sample (N = 40,429), "
+        f"pre-retraction leads are modest (k = −3: +0.030, p = 0.398; k = −2: +0.036, p = 0.148; Wald p = 0.350); "
+        f"in the balanced lag ≥ 3 panel where k ∈ [−3, +5] is observed for 100% of pairs (N = 27,709), k = −3 is "
+        f"+0.071 (p = 0.021) and k = −2 is +0.034 (p = 0.150; Wald p = 0.068), indicating mild pre-retraction "
+        f"drift before the sharp post-retraction drop (−70.9% full and −68.0% balanced at k = +5)."
+    )
+    fig1_path = data_dir / "figure1_v4.png"
+    if fig1_path.exists():
+        p_f1 = doc.add_paragraph()
+        p_f1.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p_f1.add_run().add_picture(str(fig1_path), width=Inches(5.6))
+        p_f1c = doc.add_paragraph()
+        p_f1c.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        r_f1c = p_f1c.add_run("Fig. 1  Pair × Year FE event-study PPML estimates (full sample, N = 40,429)")
+        r_f1c.italic = True
+        r_f1c.font.size = Pt(10.5)
+
+    add_manuscript_table(doc, t4_es, "Table 4  Dynamic Pair × Year FE event-study coefficients: full vs. balanced (lag ≥ 3) panel")
+
+    # 4.1 Sequential Collinearity & Retraction Lag (M4)
+    add_heading_black(doc, "4.1 Retraction lag, sequential controls, and collinearity diagnostics", level=2)
+    doc.add_paragraph(
+        f"Table 5 presents sequential Pair × Year FE models testing whether the unadjusted lag difference "
+        f"(Fig. 2; discrete lag = 2 vs. lag ≥ 3: β = +0.283, SE = 0.097, p = 0.003; exact months ≤ 24 vs. > 36: "
+        f"+0.439, p = 0.010, Table S4) reflects genuine editorial speed or cohort-age confounding. Adding "
+        f"publication-year FE alone (Model 2) immediately halves the slow-lag interaction to +0.161 (p = 0.014) "
+        f"with VIF = 1.31. Adding both publication-year and retraction-year FE (Model 4) reduces it to +0.089 "
+        f"(p = 0.268), and adding quartiles, reason, and discipline (Model 5; full 23 coefficients in Table S2) "
+        f"yields +0.120 (p = 0.139). Crucially, the standard error of Slow shrinks from 0.097 to 0.080–0.081, "
+        f"VIF never exceeds 2.23, and the condition number remains 6.65—ruling out multicollinearity and "
+        f"confirming genuine cohort-age confounding."
+    )
+    add_manuscript_table(doc, m4_clean, "Table 5  Sequential Pair × Year FE retraction-lag models with VIF and condition-number diagnostics")
+
+    fig2_path = data_dir / "figure2_v4.png"
+    if fig2_path.exists():
+        p_f2 = doc.add_paragraph()
+        p_f2.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p_f2.add_run().add_picture(str(fig2_path), width=Inches(5.6))
+        p_f2c = doc.add_paragraph()
+        p_f2c.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        r_f2c = p_f2c.add_run("Fig. 2  Unadjusted Pair × Year FE event-study curves by calendar lag (lag = 2 vs. lag ≥ 3)")
+        r_f2c.italic = True
+        r_f2c.font.size = Pt(10.5)
+
+    # 4.2 Placebo Test & TWFE Sign-Flip Diagnosis (M2 & M3)
+    add_heading_black(doc, "4.2 Placebo falsification and diagnosis of the TWFE sign-flip", level=2)
+    doc.add_paragraph(
+        f"Table 6 evaluates a placebo reassignment at k ≥ −2 strictly within pre-retraction years k ∈ [−3, −1] "
+        f"on the balanced lag ≥ 3 panel. Under Pair × Year FE, the placebo estimate is small but statistically "
+        f"significant (β = −0.046, SE = 0.023, p = 0.042, N = 8,619), indicating minor residual pre-trend "
+        f"leakage—consistent with the gentle pre-retraction peak between k = −3 (+0.071) and k = −1 (0.000) "
+        f"in Table 4. By contrast, calendar-year TWFE yields an opposite-signed, highly significant +9.2% "
+        f"placebo (β = +0.088, SE = 0.022, p < 0.001). Adding Retraction Year × Year FE alone (with identical "
+        f"N = 10,356) immediately reverses the TWFE estimate from +0.088 to −0.048 (p = 0.019)—matching Pair × "
+        f"Year FE (−0.046)—while Cohort (Pub × Ret) × Year FE yields −0.046 (p = 0.035). This provides a direct "
+        f"applied demonstration of staggered-timing bias {ct.paren('goodman2021', 'dechaisemartin2020')}: pooling "
+        f"calendar-year FE compares earlier-retracted cohorts near k = −1 against later-retracted cohorts at "
+        f"k = −3 in the same calendar year, inverting the pre-trend sign."
+    )
+    add_manuscript_table(doc, m3_clean, "Table 6  Placebo falsification test and staggered-timing diagnosis of the TWFE sign-flip")
+
+    # 5. Discussion (Minor 2: hedge 2019/2020 marginal p = 0.065-0.066)
+    add_heading_black(doc, "5. Discussion", level=1)
+    doc.add_paragraph(
+        f"Our benchmark confirms a large −51.6% post-retraction citation response (−70.9% by year +5) across the "
+        f"matched Retraction Watch–OpenAlex universe, stable under top-1% trimming (−51.1%) and across quartiles "
+        f"Q2–Q4 (−46.6% to −52.8%), with Q1 compression (−23.6%) reflecting floor effects near zero citations. "
+        f"Our citing-works audit confirms that retraction notices (4.6%, 95% CI [3.3%, 6.3%]) and self-citations "
+        f"(9.5%, 95% CI [7.7%, 11.8%]) do not explain away the observed decline. Methodologically, the TWFE "
+        f"placebo sign-flip (+9.2% → −4.6% upon absorbing Retraction Year × Year FE) illustrates why staggered "
+        f"retraction studies must control for cohort-specific time shocks."
+    )
+    doc.add_paragraph(
+        f"Our sequential lag diagnostics (Table 5) also sound a cautionary note: unadjusted retraction-lag "
+        f"comparisons suggest faster retractions incur steeper penalties, yet adding publication-year FE alone "
+        f"halves the gap (VIF = 1.31) and joint cohort-age controls reduce it to non-significance (p = 0.139–0.268) "
+        f"without inflating standard errors. In the saturated model (Table S2), pre-citation tiers Q2–Q4 "
+        f"(β = −0.422 to −0.602, p ≤ 0.005) and the 2018 publication cohort (β = −0.647, p = 0.021) are "
+        f"statistically significant predictors, whereas 2019–2020 retraction-year indicators remain marginal "
+        f"(p = 0.065–0.066)."
+    )
+    add_heading_black(doc, "5.1 Limitations", level=2)
+    doc.add_paragraph(
+        f"First, retraction timing is non-random, so our estimates capture the citation response to formal "
+        f"retraction rather than the causal effect of underlying misconduct; minor residual pre-trend leakage "
+        f"(β = −0.046, p = 0.042) remains visible in the balanced placebo test. Second, 129 high-cited papers "
+        f"still failed the caliper, variance ratios exceed 2.0 (2.20–2.27), and recovered pairs skew toward "
+        f"higher-impact Bio/Clinical articles (Table S3). Third, OpenAlex reference coverage differs modestly from "
+        f"Web of Science and Scopus {ct.paren('ortega2024', 'culbert2025')} and aggregate counts do not separate "
+        f"critical from unaware citations {ct.paren('barilan2017', 'hsiao2021')}."
+    )
+
+    # 6. Conclusions
+    add_heading_black(doc, "6. Conclusions", level=1)
+    doc.add_paragraph(
+        f"Across 3,174 matched pairs linking Crossref Retraction Watch to OpenAlex, Pair × Year FE PPML models "
+        f"document a 51.6% post-retraction citation decline (70.9% by year +5) across citation quartiles Q2–Q4, "
+        f"with attenuated −23.6% drops in bottom-quartile Q1 papers. Apparent retraction-lag differences are "
+        f"largely absorbed by publication-cohort and retraction-year controls without problematic collinearity "
+        f"(VIF ≤ 2.23), while calendar-year TWFE exhibits a +9.2% staggered-timing placebo artifact that vanishes "
+        f"under Retraction Year × Year FE."
+    )
+
+    # Declarations
+    add_heading_black(doc, "Acknowledgments", level=1)
+    doc.add_paragraph("None.")
+
+    if target == "JOI":
+        add_heading_black(doc, "CRediT authorship contribution statement", level=1)
+        doc.add_paragraph(
+            "Swastik Srivastava: Conceptualization, Methodology, Software, Formal analysis, Data curation, "
+            "Writing – original draft, Writing – review & editing."
+        )
+        add_heading_black(doc, "Declaration of competing interest", level=1)
+        doc.add_paragraph(
+            "The author declares that they have no known competing financial interests or personal "
+            "relationships that could have appeared to influence the work reported in this paper."
+        )
+        add_heading_black(doc, "Ethics approval", level=1)
+        doc.add_paragraph("Not applicable; this study uses publicly available, observational bibliometric metadata.")
+        add_heading_black(doc, "Data availability", level=1)
+        doc.add_paragraph(
+            "Retraction Watch data are publicly available via Crossref GitLab, citation histories are retrieved "
+            "from the OpenAlex API, and all analysis code is archived at https://github.com/Swastik-Sri/ARWA. "
+            "Online supplementary tables (Tables S1–S4) are provided in supplementary_JOI.docx, and submission "
+            "highlights in highlights_JOI.txt."
+        )
+    else:
+        add_heading_black(doc, "Declarations", level=1)
+        doc.add_paragraph("Funding: The author did not receive support from any organization for the submitted work.")
+        doc.add_paragraph("Competing interests: The author has no competing interests to declare.")
+        doc.add_paragraph("Ethics approval: Not applicable; this study uses publicly available, observational bibliometric metadata.")
+        doc.add_paragraph("Author contributions: Swastik Srivastava conceived the study, performed the data analysis, and wrote the manuscript.")
+        doc.add_paragraph(
+            "Data and code availability: Retraction Watch data are publicly available via Crossref GitLab, "
+            "citation histories are retrieved from the OpenAlex API, and all analysis code is archived at "
+            "https://github.com/Swastik-Sri/ARWA."
+        )
+
+    add_heading_black(doc, "References", level=1)
+    for r in ct.render_references():
+        p = doc.add_paragraph(r)
+        p.paragraph_format.space_after = Pt(3)
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    doc.save(out_path)
+    return out_path
+
+
+def build_supplementary_joi(data_dir: Path, out_path: Path) -> Path:
+    het_fine = pd.read_csv(data_dir / "table_het_fine_v4.csv")
+    flex_all = pd.read_csv(data_dir / "table_flex_full_coefs_v4.csv")
+    m5_df = pd.read_csv(data_dir / "table_m5_recovered_vs_natural.csv")
+    outliers = pd.read_csv(data_dir / "table_outlier_v4.csv")
+    lag_rob = pd.read_csv(data_dir / "table_lag_robust_v4.csv")
+
+    doc = _setup_doc()
+    tp = doc.add_paragraph()
+    tr = tp.add_run("Online Supplementary Material: Tables S1–S4")
+    tr.bold = True
+    tr.font.size = Pt(14)
+
+    add_manuscript_table(doc, _format_reg_df(het_fine), "Table S1  Fine-grained 5-way retraction reason and 4-way discipline heterogeneity (Pair × Year FE)")
+
+    cov_prose = {
+        "post_treated": "Post × Retracted (Base: Honest Error, Bio, Q1, 2012, 2015, Fast)",
+        "pt_slow": "Post × Retracted × Slow lag (> 2 yrs)",
+        "pt_r_Fabrication": "Post × Retracted × Fabrication / Manipulation",
+        "pt_r_Other": "Post × Retracted × Other / Unspecified",
+        "pt_r_Paper_Mill": "Post × Retracted × Paper Mill / Peer Review",
+        "pt_r_Plagiarism": "Post × Retracted × Plagiarism / Duplication",
+        "pt_s_Clinical": "Post × Retracted × Clinical / Health",
+        "pt_s_Physical": "Post × Retracted × Physical / Eng / CS",
+        "pt_s_Social": "Post × Retracted × Social / Humanities",
+        "pt_Q2": "Post × Retracted × Pre-Citation Quartile Q2",
+        "pt_Q3": "Post × Retracted × Pre-Citation Quartile Q3",
+        "pt_Q4": "Post × Retracted × Pre-Citation Quartile Q4",
+        "pt_ry_2016": "Post × Retracted × Retraction Year 2016",
+        "pt_ry_2017": "Post × Retracted × Retraction Year 2017",
+        "pt_ry_2018": "Post × Retracted × Retraction Year 2018",
+        "pt_ry_2019": "Post × Retracted × Retraction Year 2019",
+        "pt_ry_2020": "Post × Retracted × Retraction Year 2020",
+        "pt_py_2013": "Post × Retracted × Publication Year 2013",
+        "pt_py_2014": "Post × Retracted × Publication Year 2014",
+        "pt_py_2015": "Post × Retracted × Publication Year 2015",
+        "pt_py_2016": "Post × Retracted × Publication Year 2016",
+        "pt_py_2017": "Post × Retracted × Publication Year 2017",
+        "pt_py_2018": "Post × Retracted × Publication Year 2018",
+    }
+    flex_clean = flex_all.rename(columns={"Coefficient": "Covariate", "Estimate": "Beta", "Std. Error": "SE", "Pr(>|t|)": "p-value"})[["Covariate", "Beta", "SE", "p-value"]].copy()
+    flex_clean["Covariate"] = flex_clean["Covariate"].map(lambda c: cov_prose.get(c, c))
+    flex_clean["p-value"] = flex_clean["p-value"].apply(lambda p: "<0.001" if p < 0.001 else f"{p:.3f}")
+    add_manuscript_table(doc, flex_clean, "Table S2  Full 23-covariate estimates from the saturated mechanism & cohort-age model (N = 40,429)")
+
+    m5_clean = m5_df.rename(
+        columns={
+            "Group": "Match Source",
+            "N_Pairs": "N pairs",
+            "Treated_Win_Mean": "Treated mean",
+            "Treated_Win_Med": "Treated med",
+            "Control_Win_Mean": "Control mean",
+            "Control_Win_Med": "Control med",
+            "Window_VR": "Var ratio",
+            "Share_Article_Pct": "% Article",
+            "Share_BioClinical_Pct": "% Bio/Clin",
+            "Share_Slow_Lag_Pct": "% Slow lag",
+        }
+    )
+    add_manuscript_table(doc, m5_clean, "Table S3  Comparison of naturally matched (N = 2,995) vs. targeted-bracket recovered (N = 179) pairs")
+
+    add_manuscript_table(doc, _format_reg_df(pd.concat([outliers, lag_rob.iloc[:8]], ignore_index=True)), "Table S4  Outlier trimming, citation-quartile stratification, and unadjusted discrete/exact-month lag bins")
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    doc.save(out_path)
+    return out_path
+
+
+def main() -> None:
+    data_dir = Path("outputs_v4")
+    for target, fname in (("JOI", "output/manuscript_JOI.docx"), ("QSS", "output/manuscript_QSS.docx")):
+        p = build_research_article(target, data_dir, Path(fname))
+        print(f"Generated: {p}")
+    sp = build_supplementary_joi(data_dir, Path("output/supplementary_JOI.docx"))
+    print(f"Generated: {sp}")
+
+
+if __name__ == "__main__":
+    main()

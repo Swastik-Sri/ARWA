@@ -25,8 +25,8 @@ def build_cover_letter_joi(out_path: Path) -> None:
     doc.add_paragraph("Editor-in-Chief\nJournal of Informetrics\nElsevier")
     doc.add_paragraph("Dear Editor,")
     doc.add_paragraph(
-        "Please find enclosed our Research Article titled \"Post-retraction citation dynamics and "
-        "cohort-age confounding in OpenAlex: A high-dimensional PPML event-study benchmark\" for "
+        "Please find enclosed our Research Article titled \"Citation responses to formal retraction and "
+        "cohort-age confounding in OpenAlex: A high-dimensional PPML event-study analysis\" for "
         "consideration in the Journal of Informetrics."
     )
     doc.add_paragraph(
@@ -34,10 +34,11 @@ def build_cover_letter_joi(out_path: Path) -> None:
         "the 2012–2018 publication universe (retracted 2015–2020), we combine random within-cell control "
         "sampling with targeted cited-by-count range recovery to match 3,174 retracted articles (94.9% of "
         "eligible) 1:1 on pre-retraction trajectories (54,892 paper-years). Using Pair × Year fixed effects "
-        "PPML, we estimate a 51.6% overall post-retraction citation drop (70.9% five years post-retraction), "
-        "decompose the 10.5-point gap relative to TWFE, audit 765 citing works in OpenAlex (4.6% retraction-notice "
-        "and 9.5% self-citations), and show that apparent retraction-lag gaps attenuate to non-significance "
-        "(p = 0.139) once publication-year, retraction-year, and citation-tier controls are jointly included."
+        "PPML, we estimate a 51.6% post-retraction citation drop (70.9% five years post-retraction; consistent "
+        "across Q2–Q4, with −23.6% floor compression in Q1), diagnose a +9.2% staggered-timing placebo artifact "
+        "in calendar-year TWFE that disappears under Retraction Year × Year FE, audit 765 citing works (4.6% "
+        "notices, 9.5% self-citations), and show via sequential VIF diagnostics (VIF ≤ 2.23) that apparent "
+        "retraction-lag gaps are confounded by article age and retraction cohort."
     )
     doc.add_paragraph(
         "This study fits the Journal of Informetrics' focus on quantitative citation analysis, "
