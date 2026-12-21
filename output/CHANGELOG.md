@@ -33,6 +33,12 @@
 
 7. **Minor Bookkeeping & Editorial Fixes**
    - Added `Full p` and `Bal. p` columns to `Table 4`; added clean prose labels and quartile-row separation note (`37,608` vs `37,609`) to `Table 3B`; added `Table 6` both-zero separation footnote (`1,661` dropped rows); removed `"and submission highlights in highlights_JOI.txt"` from `Data availability`; expanded §5 with `Lu et al. (2013)` WoS benchmark comparison and Q1 zero-share/floor compression analysis.
+8. **Post-Build Verification & Consistency Polish**
+   - Verified `fit._vcov` directly: `Cov(β_−3, β_+5) = −0.000525` (`r = −0.329`) under joint FE IRLS; exact `[+3, +1]` gradient gives `SE = 0.0954` (`z = −9.94`, `p < 0.001`).
+   - Corrected `Table 1` Model 1b singleton count from `147` (combined sample) to **`145`** (exact primary `N = 37,609` count verified via `pyfixest`).
+   - Audited all `36` flagged citing titles in the 810-work check directly: confirmed **0 false positives** (`31` `type:retraction`, `4` `type:erratum`, `1` `"Editorial retraction"`).
+   - Verified `Wang & Hicks (2015)` (`10.1016/j.joi.2014.12.006`) uses fixed-effects Poisson models and tightened Section 2 wording.
+   - Aligned Section 1.1 with Sections 4.1, 5, and 6; added Table 5 interaction FE note, Models 6a–6b 95% CIs (`[−0.076, +0.170]` and `[−0.068, +0.546]`), and `lag = 2` split (`428` `> 24` mo vs. `658` `≤ 24` mo); contextualized `9,136 / 12,935` (`70.6%`) Q1 drops and `PubYear × Year FE` (`−0.031, p = 0.165`) in Section 5; added explicit `Table S2` (Section 4.1) and `Table S1` classification (Section 3) pointers.
 
 ---
 

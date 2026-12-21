@@ -561,9 +561,10 @@ def build_research_article(target: str, data_dir: Path, out_path: Path) -> Path:
         f"recovery (179 pairs), alongside article–article, Drop k = 0, and top-1% trim checks. Second, we "
         f"decompose the TWFE–Pair × Year FE divergence, diagnose a +7.8% cross-cohort calendar-year pooling "
         f"sign-flip in the TWFE placebo, and construct a covariance-propagated linear pre-trend sensitivity "
-        f"bound inspired by {ct.narr('rambachan2023')}. Third, we resolve the Age–Period–Cohort (APC) identity "
-        f"between publication year, retraction year, and calendar lag by testing exact day/month-level lag "
-        f"within (PubYear × RetYear) cells."
+        f"bound inspired by {ct.narr('rambachan2023')}. Third, we examine the Age–Period–Cohort (APC) identity "
+        f"between publication year, retraction year, and calendar lag, showing that calendar-lag differences are "
+        f"substantially attenuated by publication-cohort controls and cannot be cleanly separated from cohort-age "
+        f"effects, while within-(PubYear × RetYear) exact-month tests remain statistically inconclusive."
     )
 
     # 2. Related work
@@ -578,8 +579,8 @@ def build_research_article(target: str, data_dir: Path, out_path: Path) -> Path:
         f"Subsequent Retraction Watch analyses documented misconduct trends {ct.paren('steen2011', 'fang2012')} "
         f"and paper-mill retractions {ct.paren('cabanac2021', 'else2021')}, while recent audits evaluated "
         f"OpenAlex's coverage of retracted works and references against Web of Science and Scopus "
-        f"{ct.paren('ortega2024', 'culbert2025')}. Within the informetrics literature, fixed-effects Poisson / "
-        f"PPML models have been applied to scientific team dynamics {ct.paren('wang2015')} and panel "
+        f"{ct.paren('ortega2024', 'culbert2025')}. Within the informetrics literature, fixed-effects Poisson "
+        f"models have been applied to scientific team dynamics {ct.paren('wang2015')} and panel "
         f"negative-binomial regressions to citation-based self-citation incentives {ct.paren('abramo2021')}, "
         f"building on {ct.narr('silva2006')} and {ct.narr('correia2020')}, while {ct.narr('abadie2022')} "
         f"formalized pair-clustered inference after matching without replacement."
@@ -616,13 +617,16 @@ def build_research_article(target: str, data_dir: Path, out_path: Path) -> Path:
         f"retracted articles (50 fast lag = 2; 50 slow lag ≥ 3; random seed 42) from the 2,995 primary pool "
         f"and retrieved all 810 OpenAlex citing works in k ∈ {{0, +1}} (393 fast, 417 slow). Retraction/erratum "
         f"notices were flagged when citing work.type ∈ {{'erratum', 'retraction'}} or lowercase title contained "
-        f"'retract', 'erratum', or 'corrigendum'; self-citations were flagged by non-empty overlap of OpenAlex "
-        f"author.id sets between cited and citing works. Because equal 50/50 sampling overweights fast retractions "
-        f"relative to their 36.3% population share (1,086/2,995), we compute post-stratified population-weighted "
-        f"shares and 1,000-replicate stratified paper-cluster bootstrap 95% CIs: retraction/erratum notices account "
-        f"for 4.7% weighted (cluster bootstrap 95% CI [2.8%, 7.9%]; unweighted 36/810 = 4.4%, [2.7%, 7.2%]) and "
-        f"author self-citations account for 8.8% weighted (cluster bootstrap 95% CI [5.2%, 13.8%]; unweighted "
-        f"73/810 = 9.0%, [5.3%, 13.9%])."
+        f"'retract', 'erratum', or 'corrigendum'; manual inspection of all 36 flagged titles confirmed zero false "
+        f"positives (31 type:retraction, 4 type:erratum, and 1 editorial retraction notice). Self-citations were "
+        f"flagged by non-empty overlap of OpenAlex author.id sets between cited and citing works. Because equal "
+        f"50/50 sampling overweights fast retractions relative to their 36.3% population share (1,086/2,995), we "
+        f"compute post-stratified population-weighted shares and 1,000-replicate stratified paper-cluster "
+        f"bootstrap 95% CIs: retraction/erratum notices account for 4.7% weighted (cluster bootstrap 95% CI "
+        f"[2.8%, 7.9%]; unweighted 36/810 = 4.4%, [2.7%, 7.2%]) and author self-citations account for 8.8% "
+        f"weighted (cluster bootstrap 95% CI [5.2%, 13.8%]; unweighted 73/810 = 9.0%, [5.3%, 13.9%]). "
+        f"Five-way retraction reason and four-way subject classifications are detailed with full heterogeneity "
+        f"estimates in Table S1."
     )
     doc.add_paragraph(
         f"Crucially, this design identifies the citation response to the formal retraction event conditional on "
@@ -668,7 +672,7 @@ def build_research_article(target: str, data_dir: Path, out_path: Path) -> Path:
         doc,
         attrition_df,
         "Table 1  Sample attrition and estimation-sample bookkeeping",
-        note="Note: Primary Pair × Year FE (N = 37,609) retains 2,834 appearing pairs (2,565 both-surviving pairs = 36,898 rows plus 711 single-member rows). Model 1b retains the exact same 37,609-row sample via fixef_rm='none'; 147 paper singletons contribute zero likelihood score."
+        note="Note: Primary Pair × Year FE (N = 37,609) retains 2,834 appearing pairs (2,565 both-surviving pairs = 36,898 rows plus 711 single-member rows). Model 1b retains the exact same 37,609-row sample via fixef_rm='none'; 145 paper singletons contribute zero likelihood score."
     )
     add_manuscript_table(doc, t1, "Table 2  Summary statistics: retracted vs. matched control papers (primary random-pool sample, N = 2,995 pairs)")
     add_manuscript_table(doc, _format_reg_df(decomp), "Table 3A  PPML specification decomposition across fixed-effects structures (primary 2,995 sample)")
@@ -687,8 +691,8 @@ def build_research_article(target: str, data_dir: Path, out_path: Path) -> Path:
         f"(as a linear extrapolation sensitivity check rather than the full Δ^SD(M) breakdown set), projecting "
         f"the balanced pre-trend slope (−0.0359/yr from k = −3 to k = −1) six years forward to k = +5 gives "
         f"−0.216 of counterfactual drift; subtracting this drift from k = +5 (−1.164, SE = 0.048) leaves a net "
-        f"penalty of −0.949 (IRR = 0.387, −61.3%; covariance-propagated delta-method SE = 0.095, z = −9.94, "
-        f"p < 0.001)."
+        f"penalty of −0.949 (IRR = 0.387, −61.3%; covariance-propagated delta-method SE = 0.095 via gradient "
+        f"[+3, +1] with Cov(β_−3, β_+5) = −0.00053, r = −0.33, z = −9.94, p < 0.001)."
     )
     fig1_path = data_dir / "figure1_2995.png"
     if fig1_path.exists():
@@ -711,18 +715,25 @@ def build_research_article(target: str, data_dir: Path, out_path: Path) -> Path:
         f"Adding publication-year FE alone (Model 2) reduces the slow-lag coefficient to +0.205 (p = 0.002), and "
         f"controlling for publication-year FE plus pre-citation quartiles (Model 2b) leaves a significant +0.268 "
         f"(p < 0.001) within-cohort gap. Conversely, retraction-year FE alone (Model 3) leaves Slow unchanged "
-        f"(+0.335, p = 0.002). Entering both PubYear FE and RetYear FE simultaneously (Models 4–5) reduces Slow "
+        f"(+0.335, p = 0.002). Entering both PubYear FE and RetYear FE simultaneously (Models 4–5; saturated "
+        f"mechanism estimates in Table S2) reduces Slow "
         f"to +0.105–0.152 (p = 0.070–0.200); however, because calendar lag satisfies the exact Age–Period–Cohort "
         f"(APC) identity Lag ≡ RetYear − PubYear, unrestricted PubYear FE + RetYear FE absorbs 100% of any "
         f"linear lag gradient regardless of the binary indicator's VIF (2.16–2.24). To break the APC identity, "
         f"Models 6a–6b exploit exact day/month-level variation in OriginalPaperDate and RetractionDate within "
         f"identical (PubYear × RetYear) cells (within-cell exact-lag SD = 4.89 months across all 2,995 pairs). "
         f"Crucially, because every RetYear − PubYear ≥ 3 paper has exact lag ≥ 25 months, Model 6b (Exact lag > 24 "
-        f"months) draws identifying variation exclusively from the 1,086 calendar lag = 2 pairs (spanning 13–35 "
-        f"months). Within cells, both continuous exact lag (β = +0.047/yr, SE = 0.063, p = 0.454) and >24-month "
-        f"lag (β = +0.239, SE = 0.157, p = 0.127) are imprecisely estimated and statistically inconclusive."
+        f"months) draws identifying variation exclusively from the 1,086 calendar lag = 2 pairs (428 pairs > 24 "
+        f"months vs. 658 pairs ≤ 24 months). Within cells, both continuous exact lag (β = +0.047/yr, SE = 0.063, "
+        f"95% CI [−0.076, +0.170], p = 0.454) and >24-month lag (β = +0.239, SE = 0.157, 95% CI [−0.068, +0.546], "
+        f"p = 0.127) are imprecisely estimated and statistically inconclusive."
     )
-    add_manuscript_table(doc, t5_clean, "Table 5  Retraction-lag diagnostics: cohort controls, citation quartiles, and within-(PubYear × RetYear) exact-month lag (primary sample)")
+    add_manuscript_table(
+        doc,
+        t5_clean,
+        "Table 5  Retraction-lag diagnostics: cohort controls, citation quartiles, and within-(PubYear × RetYear) exact-month lag (primary sample)",
+        note="Note: Models 6a–6b include full Post × Retracted × (PubYear × RetYear) cell interaction fixed effects alongside paper and Pair × Year FEs. Model 6a (95% CI [−0.076, +0.170]) uses all 2,995 pairs; Model 6b (95% CI [−0.068, +0.546]) is identified solely inside the 1,086 calendar lag = 2 pairs (428 pairs > 24 months vs. 658 pairs ≤ 24 months)."
+    )
 
     fig2_path = data_dir / "figure2_2995.png"
     if fig2_path.exists():
@@ -783,8 +794,8 @@ def build_research_article(target: str, data_dir: Path, out_path: Path) -> Path:
         f"(8.8%, [5.2%, 13.8%]) account for modest shares of immediate k ∈ {{0, +1}} citations. Quartile splits "
         f"reveal uniform −46.8% to −54.0% declines across Q2–Q4 versus a non-significant −14.4% drop in Q1 "
         f"(p = 0.328): because 38.8% of treated pre-retraction observations in the primary sample already equal "
-        f"zero citations—and 9,136 separated both-zero rows drop within Q1—low-cited articles experience floor "
-        f"compression and minimal identifying headroom for proportional declines."
+        f"zero citations—and 9,136 of 12,935 raw Q1 paper-years (70.6%) drop due to both-zero separation—low-cited "
+        f"articles experience floor compression and minimal identifying headroom for proportional declines."
     )
     doc.add_paragraph(
         f"Comparing Table 5 and Table 6 clarifies how distinct cohort margins govern different biases. In Table 5, "
@@ -794,8 +805,9 @@ def build_research_article(target: str, data_dir: Path, out_path: Path) -> Path:
         f"exact-month variation is used inside (PubYear × RetYear) cells, Models 6a–6b yield imprecisely "
         f"estimated, statistically inconclusive differences (p = 0.127–0.454), especially for Model 6b which is "
         f"identified solely inside lag = 2 cells, rather than proving the absence of true lag effects. Conversely, "
-        f"in Table 6, Retraction Year × Year FE is what flips the TWFE placebo (+0.075 → −0.054), proving that "
-        f"cross-cohort calendar-year pooling across retraction cohorts drives the TWFE sign reversal."
+        f"in Table 6, PubYear × Year FE removes the positive jump (−0.031, p = 0.165), while Retraction Year × Year "
+        f"FE drives the fuller reversal to −0.054 (p = 0.011), confirming that cross-cohort calendar-year pooling "
+        f"across retraction cohorts drives the TWFE sign reversal."
     )
     add_heading_black(doc, "5.1 Limitations", level=2)
     doc.add_paragraph(
