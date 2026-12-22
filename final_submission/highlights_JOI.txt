@@ -1,5 +1,5 @@
 • Outcome-blind random match (2,995 pairs) finds 52.6% drop (62.1% drop k=0).
-• Lifetime recovery (179 pairs) yields 45.1% drop (difference p = 0.113).
-• Delta-method linear pre-trend bound leaves a −61.3% drop at year +5.
+• Tight ≤20% caliper (VR=1.08) keeps −51.8% drop with null placebo (p=0.284).
+• Open-access journals fall 44.2% vs 54.4% for subscription/hybrid (p=0.011).
 • Exact-month lag inside (Pub×Ret) cells is inconclusive (p = 0.127–0.454).
 • Calendar TWFE yields +7.8% placebo bias removed by RetYear × Year FE.

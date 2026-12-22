@@ -21,26 +21,28 @@ def build_cover_letter_joi(out_path: Path) -> None:
     normal.paragraph_format.line_spacing = 1.15
     normal.paragraph_format.space_after = Pt(8)
 
-    doc.add_paragraph("December 20, 2026")
+    doc.add_paragraph("December 22, 2026")
     doc.add_paragraph("Editor-in-Chief\nJournal of Informetrics\nElsevier")
     doc.add_paragraph("Dear Editor,")
     doc.add_paragraph(
-        "Please find enclosed our Research Article titled \"Citation responses to formal retraction and "
-        "cohort-age confounding in OpenAlex: A high-dimensional PPML event-study analysis\" for "
-        "consideration in the Journal of Informetrics."
+        "Please find enclosed our Research Article titled \"Post-retraction citation dynamics, venue "
+        "publishing models, and cohort-age confounding: High-dimensional PPML event-study evidence from "
+        "Crossref Retraction Watch and OpenAlex\" for consideration in the Journal of Informetrics."
     )
     doc.add_paragraph(
         "Linking Crossref Retraction Watch records to longitudinal OpenAlex citation histories across "
         "the 2012–2018 publication universe (retracted 2015–2020), all primary analyses evaluate our "
         "outcome-blind random-pool match of 2,995 retracted articles (51,738 paper-years), alongside a "
-        "sensitivity split of 179 pairs recovered via 2026 lifetime cited-by-count brackets. Under Pair "
-        "× Year fixed effects PPML on the primary sample, citations fall by 52.6% (52.8% article–article; "
-        "62.1% excluding partial retraction year k = 0) versus 45.1% in the lifetime-conditioned subset "
-        "(pooled difference p = 0.113). We also diagnose a +7.8% cross-cohort pooling placebo artifact "
-        "in calendar-year TWFE that disappears under Retraction Year × Year FE, compute a covariance-"
-        "propagated −61.3% year +5 linear pre-trend bound (z = −9.94), perform a post-stratified audit "
-        "of 810 citing works (4.7% notices, 8.8% self-citations), and break the calendar-year APC identity "
-        "using exact-month lag within (PubYear × RetYear) cells (p = 0.127–0.454)."
+        "sensitivity split of 179 pairs recovered via 2026 lifetime cited-by-count brackets and a tight "
+        "≤20% variance-balanced caliper (2,456 pairs; VR = 1.08). Under Pair × Year fixed effects PPML on "
+        "the primary sample, citations fall by 52.6% (52.8% article–article; 62.1% excluding k = 0; −51.8% "
+        "under the tight caliper with null pre-trends Wald p = 0.462 and null placebo p = 0.284), versus "
+        "45.1% in the lifetime-conditioned subset (p = 0.113). We further uncover a 10.2-percentage-point "
+        "publishing-model divergence—open-access journals incur −44.2% vs. −54.4% in subscription/hybrid "
+        "journals (p = 0.003; p = 0.011 under full saturated controls including mega-journal dummies, alongside "
+        "21.6% vs. 6.8% immediate self-citations)—diagnose a +7.8% cross-cohort pooling placebo bias in "
+        "calendar-year TWFE eliminated by Retraction Year × Year FE, compute a covariance-propagated −61.3% "
+        "year +5 linear pre-trend bound (z = −9.94), and break the APC identity via within-cell exact-month lag."
     )
     doc.add_paragraph(
         "This study fits the Journal of Informetrics' focus on quantitative citation analysis, "

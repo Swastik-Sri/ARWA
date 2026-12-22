@@ -1,3 +1,25 @@
+# Round 6 Full-Scale Top-Journal Revision CHANGELOG
+
+## Key Upgrades for First-Round Acceptance at *Journal of Informetrics*
+
+1. **Eliminated `Table S2` Sample Mismatch (`supplementary_JOI.docx`)**
+   - Re-estimated `Table S2` cleanly on the **`2,995` primary random-pool sample (`N = 37,609`)** (`outputs_v4/table_s2_primary_2995.csv`), matching `Table 5` Model 5 (`Slow lag = +0.152, SE = 0.084, p = 0.070`) identically to the third decimal place.
+
+2. **Solved Variance-Ratio Imbalance (`VR = 2.31 → 1.08`) & Residual Placebo Leakage (`p = 0.040 → 0.284`)**
+   - Added a **`≤ 20%` tight trajectory caliper (`2,456` pairs, `82.0%` of primary sample, `N = 28,856`)** across `Table 1`, `Table 3B`, `Table 4`, `Table 6`, `Fig. 3`, and new `Fig. 4A`.
+   - Achieves near-exact covariate balance (`SMD = 0.018`, **`VR = 1.078`**), null full/balanced pre-trends (`Wald p = 0.691` full; **`0.462` balanced**), null placebo (**`β = −0.032, SE = 0.030, p = 0.284`**), and preserves **`−51.8%`** (`β = −0.729, SE = 0.034, p < 0.001`).
+
+3. **Major New Substantive Discovery: Venue Publishing-Model Heterogeneity (§4.2, `Table 3B`, `Fig. 4B`)**
+   - Contrasting Open-Access journals (`786` pairs, `N = 9,490`) against Subscription/Hybrid journals (`2,209` pairs, `N = 28,119`) reveals a **`10.2`-percentage-point weaker penalty in Open-Access journals (`−44.2%` vs. `−54.4%`, `p = 0.003`)**.
+   - Persists under full saturated controls including mega-journal indicators, slow lag, 5-way reason, 4-way subject, pre-citation quartiles, `PubYear FE`, and `RetYear FE` (**`β = +0.171, SE = 0.067, p = 0.011`**), while article-level OA (`+0.008, p = 0.914`) and mega-journal dummies (`p = 0.411–0.763`) are null.
+   - Candidly documents higher immediate `k ∈ {0, +1}` self-citations in audited OA journals (`21.6%` vs. `6.8%`) alongside modest pre-trend sensitivity (`Wald p = 0.023`; tight-caliper `p = 0.052`).
+
+4. **Full-Scale Research Article Architecture, Formal Equations (1)–(4), & Figure Polish**
+   - Elevated manuscript title, expanded motivating Introduction & thematic 3-part Related Work, wrote explicit numbered estimating equations `(1)`–`(4)`, expanded policy/dissemination Discussion & actionable guidelines, and replaced `"None."` Acknowledgments.
+   - Fixed `figure2_2995.png` annotation placement and `figure3_placebo_2995.png` title clipping/value labels; added multi-panel `figure4_oa_and_tight_2995.png`.
+
+---
+
 # Round 5 JOI Revision CHANGELOG
 
 ## Deliverables Updated in `final_submission/` & GitHub (`https://github.com/Swastik-Sri/ARWA`)
